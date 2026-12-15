@@ -4,6 +4,8 @@ A personal stock-scanning web app in Python + Flask.
 
 **The idea:** plain, testable rules do the heavy lifting (breakouts, structure, momentum, fundamentals), and an LLM only gets the last word on the few setups that pass. Rules are easy to check; LLMs can make things up, so they never get the first word.
 
+![Apex Scanner dashboard](docs/screenshot.png)
+
 > 🚧 **Work in progress.** Built as a learning project and still evolving. Not financial advice.
 
 ## What's in here
