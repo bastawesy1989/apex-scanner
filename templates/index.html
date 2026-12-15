@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apex v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ── LIGHT THEME VARIABLES ── */
+:root {
+  --bg:       #f5f4f0;
+  --surface:  #ffffff;
+  --surface2: #f8f7f4;
+  --border:   #e0ddd4;
+  --text:     #1a1a1a;
+  --muted:    #888780;
+
+  --grade-aplus: #b45309;
+  --grade-a:     #166534;
+  --grade-bplus: #185fa5;
+  --grade-b:     #92400e;
+  --grade-c:     #991b1b;
+
+  --bullish: #166534;
+  --bearish: #991b1b;
+  --neutral: #6b7280;
+
+  --blue:   #185fa5;
+  --green:  #166534;
+  --red:    #991b1b;
+  --amber:  #92400e;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Nunito', system-ui, sans-serif;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(245,244,240,.92);
+  backdrop-filter: blur(8px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.logo { font-size: 1.3rem; font-weight: 900; color: var(--text); letter-spacing: .5px; }
+.logo span { color: var(--blue); }
+.header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.header-status { font-size: .72rem; color: var(--muted); }
+.hbtn { font-family: 'Nunito', sans-serif; font-size: .75rem; font-weight: 800; padding: 7px 16px; border-radius: 8px; border: none; cursor: pointer; transition: all .15s; }
+.hbtn.primary { background: var(--blue); color: #fff; }
+.hbtn.primary:hover { background: #0c447c; }
+.hbtn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.hbtn.ghost:hover { border-color: var(--blue); color: var(--blue); }
+.hbtn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── MACRO BAR ── */
+.macro-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  padding: 10px 32px; border-bottom: 1px solid var(--border);
+  background: var(--surface); font-size: .75rem;
+}
+.macro-label { font-size: .65rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-right: 4px; }
+.macro-ev { display: flex; align-items: center; gap: 5px; font-size: .72rem; padding: 3px 10px; border-radius: 5px; border: 1px solid transparent; font-weight: 700; }
+.macro-ev.today  { background: #fef2f2; border-color: #fca5a5; color: var(--red); animation: pulse 2s infinite; }
+.macro-ev.soon   { background: #fefce8; border-color: #fde047; color: var(--amber); }
+.macro-ev.upcoming { background: var(--surface2); border-color: var(--border); color: var(--muted); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  display: flex; flex-wrap: wrap; gap: 6px 20px;
+  padding: 8px 32px; border-bottom: 1px solid var(--border);
+  font-size: .75rem; color: var(--muted); background: var(--surface2);
+}
+.stat-item { display: flex; gap: 5px; align-items: center; }
+.stat-item strong { color: var(--text); font-weight: 700; }
+
+/* ── TABS ── */
+.tabs { display: flex; gap: 2px; padding: 0 32px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.tab { padding: 13px 20px; font-size: .78rem; font-weight: 700; cursor: pointer; border: none; background: transparent; color: var(--muted); border-bottom: 2px solid transparent; transition: all .15s; letter-spacing: .3px; white-space: nowrap; font-family: 'Nunito', sans-serif; }
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+.tab:hover:not(.active) { color: var(--text); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── SCANNER LAYOUT ── */
+.scanner-wrap { display: grid; grid-template-columns: 260px 1fr; gap: 0; min-height: calc(100vh - 160px); }
+.scanner-sidebar {
+  background: var(--surface); border-right: 1px solid var(--border);
+  padding: 1.25rem; position: sticky; top: 130px; height: fit-content;
+  max-height: calc(100vh - 140px); overflow-y: auto;
+}
+.sidebar-section-title { font-size: .65rem; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; margin-top: 14px; }
+.sidebar-section-title:first-child { margin-top: 0; }
+
+.ticker-group { margin-bottom: 10px; }
+.group-header { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 4px 0; }
+.group-check { width: 15px; height: 15px; accent-color: var(--blue); cursor: pointer; flex-shrink: 0; }
+.group-label { font-size: .82rem; font-weight: 700; color: var(--text); }
+.group-count { font-size: .65rem; color: var(--muted); margin-left: auto; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1px 7px; }
+.group-chips { display: flex; flex-wrap: wrap; gap: 3px; padding: 5px 0 5px 22px; }
+.chip { font-size: .6rem; font-family: 'Space Mono', monospace; padding: 2px 6px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+
+.custom-input { width: 100%; font-family: 'Space Mono', monospace; font-size: .72rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); resize: vertical; min-height: 65px; }
+.custom-input:focus { outline: none; border-color: var(--blue); }
+
+.filter-item-sc { display: flex; justify-content: space-between; align-items: center; font-size: .75rem; margin-bottom: 8px; }
+.filter-item-sc label { color: var(--muted); font-weight: 600; }
+.filter-select-sc { font-size: .72rem; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text); font-family: 'Nunito', sans-serif; }
+.filter-input-sc { width: 60px; font-size: .72rem; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text); font-family: monospace; }
+
+.scan-btn-main { width: 100%; padding: 11px; font-family: 'Nunito', sans-serif; font-size: .85rem; font-weight: 800; border: none; border-radius: 10px; background: var(--blue); color: #fff; cursor: pointer; transition: all .15s; margin-top: 4px; }
+.scan-btn-main:hover { background: #0c447c; }
+.scan-btn-main:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ── SCANNER RESULTS ── */
+.scanner-results { padding: 1.5rem 2rem; }
+.sec-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; margin-top: 18px; cursor: pointer; user-select: none; }
+.sec-header:first-child { margin-top: 0; }
+.sec-title { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.sec-line { flex: 1; height: 1px; background: var(--border); }
+.sec-count { font-size: .72rem; color: var(--muted); }
+.sec-toggle { font-size: .72rem; color: var(--muted); transition: transform .15s; }
+.sc-section.collapsed .sec-toggle { transform: rotate(-90deg); }
+.sc-section.collapsed .sc-cards { display: none; }
+.sc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-bottom: 6px; }
+
+/* ── SMALL SCANNER CARD ── */
+.sc-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: .85rem; position: relative; overflow: hidden; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.sc-card:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+.sc-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--sc-accent, var(--border)); }
+.sc-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+.sc-sym { font-size: .95rem; font-weight: 800; font-family: 'Space Mono', monospace; color: var(--text); }
+.sc-wl  { font-size: .6rem; color: #b45309; font-weight: 700; }
+.sc-grade { font-size: 1.3rem; font-weight: 900; font-family: monospace; line-height: 1; }
+.sc-style { font-size: .58rem; font-weight: 700; padding: 2px 5px; border-radius: 3px; text-transform: uppercase; letter-spacing: .04em; margin-top: 2px; display: inline-block; }
+.style-momentum { background: #dbeafe; color: #1d4ed8; }
+.style-squeeze  { background: #fee2e2; color: #991b1b; }
+.style-reversal { background: #fef9c3; color: #92400e; }
+.style-watch    { background: var(--surface2); color: var(--muted); }
+.sc-score-row { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.sc-score-bar { flex: 1; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.sc-score-fill { height: 100%; border-radius: 2px; }
+.sc-score-txt { font-size: .62rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.sc-si-row { display: flex; justify-content: space-between; font-size: .7rem; margin-bottom: 6px; }
+.sc-si-label { color: var(--muted); }
+.sc-si-val { font-weight: 800; }
+.sc-btns { display: flex; gap: 4px; }
+.sc-btn { flex: 1; font-family: 'Nunito', sans-serif; font-size: .62rem; font-weight: 700; padding: 5px 4px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; text-align: center; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 2px; transition: all .12s; }
+.sc-btn:hover { border-color: var(--blue); color: var(--blue); }
+.sc-btn.analyse { background: #dbeafe; color: var(--blue); border-color: #93c5fd; font-weight: 800; }
+.sc-btn.analyse:hover { background: var(--blue); color: #fff; }
+.sc-btn.disabled-btn { opacity: .35; cursor: not-allowed; pointer-events: none; }
+
+/* sc grade accent colours */
+.sc-aplus { --sc-accent: #f59e0b; } .sc-aplus .sc-grade { color: #b45309; }
+.sc-a     { --sc-accent: #22c55e; } .sc-a     .sc-grade { color: #166534; }
+.sc-bplus { --sc-accent: #3b82f6; } .sc-bplus .sc-grade { color: #185fa5; }
+.sc-b     { --sc-accent: #a855f7; } .sc-b     .sc-grade { color: #6b21a8; }
+.sc-c     { --sc-accent: #ef4444; } .sc-c     .sc-grade { color: #991b1b; }
+
+/* ── PROGRESS OVERLAY ── */
+.progress-overlay { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(245,244,240,.96); border-top: 1px solid var(--border); z-index: 500; display: none; align-items: center; gap: 16px; padding: 10px 24px; backdrop-filter: blur(6px); flex-wrap: wrap; }
+.progress-overlay.show { display: flex; }
+.spin-ring { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--blue); border-radius: 50%; animation: spin 1s linear infinite; flex-shrink: 0; }
+.spin-ring.green { border-top-color: #16a34a; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.prog-title { font-size: 1.1rem; font-weight: 800; color: var(--text); text-align: center; }
+.prog-subtitle { font-size: .82rem; color: var(--muted); text-align: center; max-width: 360px; line-height: 1.6; }
+.prog-bar-wrap { flex: 1; min-width: 200px; max-width: 400px; }
+.prog-bar-outer { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.prog-bar-inner { height: 100%; background: var(--blue); border-radius: 3px; transition: width .4s ease; width: 0%; }
+.prog-bar-inner.green { background: #16a34a; }
+.prog-stats { display: flex; gap: 16px; flex-shrink: 0; }
+.prog-stat-val { font-size: .9rem; font-weight: 900; color: var(--blue); }
+.prog-stat-label { font-size: .55rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.prog-stat { text-align: center; }
+.prog-stat-val { font-size: 1.3rem; font-weight: 900; color: var(--blue); }
+.prog-stat-val.green { color: #16a34a; }
+.prog-stat-label { font-size: .62rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.prog-stop { padding: 8px 24px; font-family: 'Nunito', sans-serif; font-size: .78rem; font-weight: 700; border: 1px solid #fca5a5; border-radius: 8px; background: #fef2f2; color: var(--red); cursor: pointer; margin-top: 4px; }
+
+/* ════════════════════════════════
+   DAILY REPORT — BIG CARDS
+   (same structure as original dark,
+    just light colours)
+════════════════════════════════ */
+#dr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+  gap: 20px;
+  padding: 28px 32px 48px;
+}
+
+.dr-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  position: relative;
+  overflow: hidden;
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.dr-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--card-accent, var(--border));
+}
+.dr-card:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(0,0,0,.12); }
+
+.g-aplus { --card-accent: #f59e0b; }
+.g-a     { --card-accent: #22c55e; }
+.g-bplus { --card-accent: #3b82f6; }
+.g-b     { --card-accent: #a855f7; }
+.g-c     { --card-accent: #ef4444; }
+
+/* card header */
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.ticker { font-size: 1.6rem; font-weight: 900; letter-spacing: 1.5px; color: var(--text); font-family: 'Space Mono', monospace; }
+.badges { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.badge { padding: 4px 11px; border-radius: 6px; font-size: .72rem; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; }
+
+/* grade badges light */
+.g-aplus .badge-grade { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.g-a     .badge-grade { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.g-bplus .badge-grade { background: #dbeafe; color: #185fa5; border: 1px solid #93c5fd; }
+.g-b     .badge-grade { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+.g-c     .badge-grade { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+/* bias badges */
+.bias-bull { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+.bias-bear { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.bias-neut { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+/* summary */
+.summary {
+  font-size: .84rem; color: var(--muted); line-height: 1.7; margin-bottom: 16px;
+  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+  overflow: hidden; cursor: pointer; transition: all .2s;
+}
+.summary.expanded { display: block; }
+
+/* section label */
+.sec-label { font-size: .62rem; font-weight: 700; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 7px; }
+
+/* trade levels */
+.levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin-bottom: 14px; }
+.lvl { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 5px; text-align: center; }
+.lvl-label { font-size: .58rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.lvl-val { font-size: .82rem; font-weight: 700; }
+.lvl-entry .lvl-val { color: var(--text); }
+.lvl-sl    .lvl-val { color: #991b1b; }
+.lvl-tp1   .lvl-val { color: #166534; }
+.lvl-tp2   .lvl-val { color: #166534; }
+.lvl-rr    .lvl-val { color: #92400e; }
+
+/* meta grid */
+.meta { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 14px; }
+.meta-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+.meta-label { font-size: .58rem; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.meta-val { font-size: .84rem; font-weight: 600; color: var(--text); }
+.meta-val.high { color: #991b1b; }
+.meta-val.low  { color: #166534; }
+
+/* wait-for box */
+.wait-box {
+  background: #fefce8; border: 1px solid #fde68a;
+  border-left: 3px solid var(--card-accent, #fde68a);
+  border-radius: 9px; padding: 11px 13px; margin-bottom: 12px;
+}
+.wait-label { font-size: .6rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #92400e; margin-bottom: 5px; }
+.wait-text  { font-size: .8rem; color: #78350f; line-height: 1.6; }
+
+/* mini chat */
+.mini-chat { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+.mini-chat-toggle { background: none; border: none; cursor: pointer; font-size: .72rem; color: var(--muted); padding: 0; display: flex; align-items: center; gap: 4px; font-family: inherit; }
+.mini-chat-toggle:hover { color: var(--blue); }
+.mini-chat-body { display: none; margin-top: 8px; }
+.mini-chat-body.open { display: block; }
+.mini-chat-messages { max-height: 180px; overflow-y: auto; margin-bottom: 6px; display: flex; flex-direction: column; gap: 6px; }
+.mini-msg { font-size: .72rem; line-height: 1.5; padding: 6px 10px; border-radius: 8px; }
+.mini-msg.user { background: var(--blue); color: #fff; align-self: flex-end; max-width: 85%; }
+.mini-msg.claude { background: var(--surface2); color: var(--text); align-self: flex-start; max-width: 95%; border: 1px solid var(--border); }
+.mini-chat-input-row { display: flex; gap: 6px; align-items: flex-end; }
+.mini-chat-input { flex: 1; font-family: inherit; font-size: .72rem; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--text); resize: none; min-height: 32px; max-height: 80px; outline: none; }
+.mini-chat-input:focus { border-color: var(--blue); }
+.mini-chat-img-btn { font-size: .8rem; cursor: pointer; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; color: var(--muted); }
+.mini-chat-img-btn:hover { border-color: var(--blue); color: var(--blue); }
+.mini-chat-send { font-size: .72rem; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: none; background: var(--blue); color: #fff; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.mini-chat-send:hover { opacity: .85; }
+
+/* ── EXPANDABLE SECTIONS (god-tier analysis) ── */
+.cache-status { padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; font-size: .75rem; display: flex; justify-content: space-between; align-items: center; }
+.cache-status-label { color: var(--muted); font-weight: 600; }
+.cache-status-val { color: var(--text); font-weight: 700; font-family: monospace; }
+
+.expandable-btn { background: none; border: none; cursor: pointer; width: 100%; text-align: left; padding: 10px 0; font-size: .82rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; font-family: inherit; transition: color .2s; }
+.expandable-btn:hover { color: var(--blue); }
+.expandable-btn::before { content: '▼'; transition: transform .2s; font-size: .65rem; }
+.expandable-btn.expanded::before { transform: rotate(-90deg); }
+
+.expandable-content { display: none; padding: 12px 0; padding-left: 8px; border-left: 2px solid var(--blue); color: var(--muted); font-size: .8rem; line-height: 1.6; }
+.expandable-content.open { display: block; }
+
+.confidence-badge { display: inline-block; background: rgba(34, 197, 94, 0.1); color: #22c55e; padding: 4px 8px; border-radius: 4px; font-weight: 700; font-size: .75rem; margin-top: 8px; }
+
+/* Entry options grid */
+.entry-options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+.entry-option-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.entry-option-title { font-weight: 700; color: var(--text); margin-bottom: 6px; font-size: .8rem; }
+.entry-option-line { display: flex; justify-content: space-between; font-size: .75rem; margin-bottom: 4px; }
+.entry-option-line-label { color: var(--muted); }
+.entry-option-line-value { color: var(--text); font-weight: 600; font-family: monospace; }
+.entry-rr { color: #92400e; font-weight: 700; }
+.mini-chat-send:disabled { opacity: .5; cursor: not-allowed; }
+.mini-img-preview { font-size: .68rem; color: var(--muted); margin-top: 3px; }
+.card-updated { animation: cardPulse .6s ease; }
+@keyframes cardPulse { 0%{box-shadow:0 0 0 0 rgba(59,130,246,.4)} 100%{box-shadow:0 0 0 8px rgba(59,130,246,0)} }
+
+/* card footer */
+.card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--border); font-size: .7rem; color: var(--muted); margin-top: 4px; }
+.card-footer-btns { display: flex; gap: 6px; }
+.card-btn { font-family: 'Nunito', sans-serif; font-size: .7rem; font-weight: 700; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; text-decoration: none; transition: all .12s; display: inline-flex; align-items: center; gap: 4px; }
+.card-btn:hover { border-color: var(--blue); color: var(--blue); }
+.card-btn.re-analyse { background: #dbeafe; color: var(--blue); border-color: #93c5fd; }
+.card-btn.re-analyse:hover { background: var(--blue); color: #fff; }
+
+/* ── EMPTY ── */
+.empty-state { text-align: center; padding: 5rem 2rem; color: var(--muted); }
+.empty-icon  { font-size: 3rem; margin-bottom: 1rem; }
+.empty-title { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.empty-sub   { font-size: .84rem; line-height: 1.7; }
+.empty-sub code { background: var(--surface2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 5px; font-family: 'Space Mono', monospace; font-size: .78rem; color: var(--blue); }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 10px; font-size: .78rem; font-weight: 700; z-index: 9999; opacity: 0; transform: translateY(10px); transition: all .25s; pointer-events: none; max-width: 320px; }
+.toast.show { opacity: 1; transform: translateY(0); }
+
+@media (max-width: 768px) {
+  .scanner-wrap { grid-template-columns: 1fr; }
+  #dr-grid { grid-template-columns: 1fr; padding: 16px; }
+  .sc-cards { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- PROGRESS OVERLAY -->
+<div class="progress-overlay" id="progress-overlay">
+  <div class="spin-ring" id="spin-ring"></div>
+  <div class="prog-title" id="prog-title">Scanning…</div>
+  <div class="prog-subtitle" id="prog-subtitle">Fetching tickers…</div>
+  <div class="prog-bar-wrap">
+    <div class="prog-bar-outer"><div class="prog-bar-inner" id="prog-bar"></div></div>
+  </div>
+  <div class="prog-stats">
+    <div class="prog-stat"><div class="prog-stat-val" id="prog-count">0</div><div class="prog-stat-label">Scanned</div></div>
+    <div class="prog-stat"><div class="prog-stat-val" id="prog-found">0</div><div class="prog-stat-label">A+/A Found</div></div>
+    <div class="prog-stat"><div class="prog-stat-val" id="prog-time">0s</div><div class="prog-stat-label">Elapsed</div></div>
+  </div>
+  <button class="prog-stop" onclick="stopScan()">⏹ Stop</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">⬡ Apex <span>v4</span></div>
+  <div class="header-right">
+    <span class="header-status" id="market-status">⏳ Checking…</span>
+    <span class="header-status">Last run: <span id="last-run">—</span></span>
+    <button class="hbtn ghost" onclick="refreshAll()">🔄 Refresh</button>
+  </div>
+</header>
+
+<!-- MACRO BAR -->
+<div class="macro-bar">
+  <span class="macro-label">Macro</span>
+  <div id="macro-events" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar" id="stats-bar"></div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('scanner',this)">🔍 Scanner</button>
+  <button class="tab"        onclick="switchTab('daily',this)">📊 Daily Report</button>
+  <button class="tab"        onclick="switchTab('watchlist',this)">👁 Watchlist</button>
+  <button class="tab"        onclick="switchTab('sector-analysis',this)">📈 Sector Analysis</button>
+  <button class="tab"        onclick="switchTab('briefing',this)">📋 Briefing</button>
+  <button class="tab"        onclick="switchTab('rotation',this)">⚡ Rotations</button>
+  <button class="tab"        onclick="switchTab('silverbullet',this)">🎯 Silver Bullet</button>
+  <button class="tab"        onclick="switchTab('macro',this)">📅 Macro</button>
+</div>
+
+<!-- ══════ SCANNER TAB ══════ -->
+<div id="tab-scanner" class="tab-panel active">
+  <div class="scanner-wrap">
+
+    <!-- SIDEBAR -->
+    <div class="scanner-sidebar">
+      <div class="sidebar-section-title">📋 Ticker Groups</div>
+
+      <div class="ticker-group">
+        <div class="group-header">
+          <input type="checkbox" class="group-check" id="grp-watchlist" checked>
+          <label class="group-label" for="grp-watchlist">⭐ My Watchlist</label>
+          <span class="group-count">19</span>
+        </div>
+        <div class="group-chips">
+          <span class="chip">SOUN</span><span class="chip">IONQ</span><span class="chip">RGTI</span><span class="chip">QBTS</span>
+          <span class="chip">CRML</span><span class="chip">NVDA</span><span class="chip">PLTR</span><span class="chip">MRVL</span>
+          <span class="chip">NBIS</span><span class="chip">UUUU</span><span class="chip">MP</span><span class="chip">NEM</span>
+          <span class="chip">BGMS</span><span class="chip">ONDS</span><span class="chip">HYMC</span><span class="chip">APLD</span>
+          <span class="chip">SOFI</span><span class="chip">NVTS</span><span class="chip">F</span>
+        </div>
+      </div>
+
+      <div class="ticker-group">
+        <div class="group-header">
+          <input type="checkbox" class="group-check" id="grp-ai">
+          <label class="group-label" for="grp-ai">🤖 AI</label>
+          <span class="group-count">10</span>
+        </div>
+      </div>
+
+      <div class="ticker-group">
+        <div class="group-header">
+          <input type="checkbox" class="group-check" id="grp-quantum">
+          <label class="group-label" for="grp-quantum">⚛️ Quantum</label>
+          <span class="group-count">6</span>
+        </div>
+      </div>
+
+      <div class="ticker-group">
+        <div class="group-header">
+          <input type="checkbox" class="group-check" id="grp-semi">
+          <label class="group-label" for="grp-semi">💾 Semiconductors</label>
+          <span class="group-count">12</span>
+        </div>
+      </div>
+
+      <div class="ticker-group">
+        <div class="group-header">
+          <input type="checkbox" class="group-check" id="grp-mining">
+          <label class="group-label" for="grp-mining">⛏️ Mining & Metals</label>
+          <span class="group-count">10</span>
+        </div>
+      </div>
+
+      <div class="ticker-group">
+        <div class="group-header">
+          <input type="checkbox" class="group-check" id="grp-yahoo">
+          <label class="group-label" for="grp-yahoo">📈 Yahoo Screener</label>
+          <span class="group-count">~130</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="sidebar-section-title">✏️ Custom Tickers</div>
+      <textarea class="custom-input" id="custom-tickers" placeholder="AAPL TSLA AMZN&#10;space or newline separated"></textarea>
+
+      <div class="divider"></div>
+
+      <div class="sidebar-section-title">⚙️ Filters</div>
+      <div class="filter-item-sc">
+        <label>Show grades</label>
+        <select class="filter-select-sc" id="sc-filter-grade">
+          <option value="all">All</option>
+          <option value="top">A+ and A only</option>
+          <option value="bplus">B+ and above</option>
+        </select>
+      </div>
+      <div class="filter-item-sc">
+        <label>Min SI %</label>
+        <input class="filter-input-sc" id="sc-filter-si" type="number" value="0" min="0" max="100">
+      </div>
+      <div class="filter-item-sc">
+        <label>Style</label>
+        <select class="filter-select-sc" id="sc-filter-style">
+          <option value="all">All</option>
+          <option value="momentum">Momentum</option>
+          <option value="squeeze">Squeeze</option>
+          <option value="reversal">Reversal</option>
+        </select>
+      </div>
+
+      <div class="divider"></div>
+      <button class="scan-btn-main" id="scan-btn" onclick="startScan()">🔍 Scan Selected</button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="scanner-results" id="scanner-results">
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">Ready to scan</div>
+        <div class="empty-sub">
+          Select ticker groups on the left and click <strong>Scan Selected</strong>.<br><br>
+          A+ and A grades get an <strong>Analyse</strong> button for full AI analysis.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════ DAILY REPORT TAB ══════ -->
+<div id="tab-daily" class="tab-panel">
+  <div style="padding:16px 32px 0; display:flex; gap:10px; align-items:center; max-width:500px;">
+    <input id="quick-analyse-input" type="text" placeholder="Quick Analyse — type any ticker e.g. SERV"
+      style="flex:1; font-family:monospace; font-size:.78rem; padding:9px 14px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); color:var(--text); outline:none;"
+      onkeydown="if(event.key==='Enter') quickAnalyse()"
+      onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
+    <button class="hbtn primary" onclick="quickAnalyse()" style="white-space:nowrap;">🧠 Analyse</button>
+  </div>
+  <div id="dr-grid">
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">No analyses yet</div>
+      <div class="empty-sub">
+        Scan → find A+/A setups → click <strong>Analyse</strong>.<br>
+        Results appear here automatically.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ WATCHLIST TAB ══════ -->
+<div id="tab-watchlist" class="tab-panel">
+  <div style="padding:0">
+    <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:20px;">📋 Your Watchlist</h2>
+    <div style="margin-bottom:20px;padding:16px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--blue)">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="new-ticker" placeholder="Ticker (NVDA)" maxlength="6" style="flex:0 1 100px;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:0.75rem;background:var(--surface);color:var(--text)">
+        <select id="new-sector" style="flex:0 1 160px;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:0.75rem;background:var(--surface);color:var(--text)">
+          <option value="">-- Sector --</option>
+          <option value="AI_CHIPS">AI Semiconductors</option>
+          <option value="AI_INFRASTRUCTURE">AI Infrastructure</option>
+          <option value="AI_SOFTWARE">AI Software</option>
+          <option value="QUANTUM">Quantum</option>
+          <option value="NETWORKING">Networking</option>
+          <option value="MEGA_CAPS">Mega Caps</option>
+          <option value="PRECIOUS_METALS">Precious Metals</option>
+          <option value="BITCOIN">Bitcoin</option>
+          <option value="RARE_EARTH">Rare Earth</option>
+        </select>
+        <input type="text" id="new-notes" placeholder="Notes (optional)" style="flex:1;min-width:150px;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:0.75rem;background:var(--surface);color:var(--text)">
+        <button onclick="addToWatchlist()" style="padding:9px 16px;background:var(--blue);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:0.75rem;">➕ Add</button>
+      </div>
+    </div>
+    <div id="watchlist-cards-container"></div>
+  </div>
+</div>
+
+<!-- ══ SECTOR ANALYSIS TAB ══ -->
+<div id="tab-sector-analysis" class="tab-panel">
+  <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:20px;">📈 Sector Analysis</h2>
+  <div style="display:flex;gap:10px;margin-bottom:20px;max-width:600px;">
+    <input type="text" id="sector-ticker-search" placeholder="Enter ticker (e.g. NVDA)" style="flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:0.75rem;" onkeypress="if(event.key==='Enter')analyzeSector()">
+    <button onclick="analyzeSector()" style="padding:9px 16px;background:var(--blue);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;">🔍 Analyze</button>
+    <button onclick="refreshSectorAnalysis()" style="padding:9px 16px;background:var(--blue);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;">🔄 Refresh</button>
+  </div>
+  <div id="sector-results" style="display:none;"></div>
+</div>
+
+<!-- ══ BRIEFING TAB ══ -->
+<div id="tab-briefing" class="tab-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2 style="font-size:1.1rem;font-weight:700;margin:0;">📋 Morning Briefing — All Sectors</h2>
+    <button onclick="loadBriefing(true)" style="padding:9px 16px;background:var(--blue);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:0.8rem;">🔄 Refresh</button>
+  </div>
+  <div id="briefing-container" style="display:grid;gap:16px;"></div>
+</div>
+
+<!-- ══ ROTATION TAB ══ -->
+<div id="tab-rotation" class="tab-panel">
+  <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:20px;">⚡ Sector Rotations</h2>
+  <div style="margin-bottom:20px;padding:14px;background:#fef3c7;border-radius:8px;border-left:3px solid #f59e0b;font-size:0.78rem;color:#92400e;">
+    Shows when capital is flowing between stocks — divergence &gt;5% between tickers in same sector.
+  </div>
+  <div id="rotation-container"><p style="color:var(--muted)">Loading...</p></div>
+</div>
+
+<!-- ══ SILVER BULLET TAB ══ -->
+<div id="tab-silverbullet" class="tab-panel">
+  <div style="padding:0">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px;">
+      <div>
+        <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:4px;">🎯 Silver Bullet Tracker</h2>
+        <div id="sb-window-status" style="font-size:0.75rem;color:var(--muted);">⏰ Window: 15:00–16:00 UK (10:00–11:00 AM NY)</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="sbStart()" style="padding:9px 16px;background:#22c55e;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:0.78rem;">▶ Start Tracker</button>
+        <button onclick="sbPause()" style="padding:9px 16px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-weight:700;font-size:0.78rem;">⏸ Pause</button>
+        <button onclick="sbRefresh()" style="padding:9px 16px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-weight:700;font-size:0.78rem;">🔄 Refresh</button>
+      </div>
+    </div>
+    <div id="sb-status" style="padding:12px 16px;background:var(--surface2);border-radius:8px;font-size:0.78rem;color:var(--muted);margin-bottom:20px;border-left:3px solid var(--border);">
+      Ready — click ▶ Start Tracker at 15:00 UK / 10:00 AM NY
+    </div>
+    <div id="sb-alerts" style="display:none;padding:14px 16px;background:#fef3c7;border-radius:8px;border-left:4px solid #f59e0b;margin-bottom:20px;font-weight:700;color:#b45309;"></div>
+    <div id="sb-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;"></div>
+  </div>
+</div>
+
+<!-- ══════ MACRO TAB ══════ -->
+<div id="tab-macro" class="tab-panel">
+  <div style="padding: 28px 32px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px;">
+      <h2 style="font-size:1.1rem;font-weight:700;">📅 Macro Impact — Next 7 Days</h2>
+      <button onclick="loadMacroImpact()" style="padding:9px 16px;background:var(--blue);color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:.85rem;">🔄 Fetch Events</button>
+    </div>
+    <div id="macro-events-container" style="display:grid;gap:16px;">
+      <div class="empty-state" style="padding:40px;">
+        <div class="empty-icon">📅</div>
+        <div class="empty-title">Click "Fetch Events" to load macro calendar</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const GRADE_ORDER = {'A+':1,'A':2,'B+':3,'B':4,'C':5};
+const GRADE_COLOR = {'A+':'#f59e0b','A':'#22c55e','B+':'#3b82f6','B':'#a855f7','C':'#ef4444'};
+const GRADE_ICONS = {'A+':'🏆','A':'✅','B+':'🔵','B':'🟡','C':'❌'};
+const SC_CLASS    = {'A+':'sc-aplus','A':'sc-a','B+':'sc-bplus','B':'sc-b','C':'sc-c'};
+const DR_CLASS    = {'A+':'g-aplus','A':'g-a','B+':'g-bplus','B':'g-b','C':'g-c'};
+
+const GROUPS = {
+  watchlist: ["SOUN","IONQ","RGTI","QBTS","CRML","NVDA","PLTR","MRVL","NBIS","UUUU","MP","NEM","BGMS","ONDS","HYMC","APLD","SOFI","NVTS","F"],
+  ai:        ["NVDA","MSFT","GOOGL","META","PLTR","SOUN","NBIS","RGTI","NVTS","BBAI"],
+  quantum:   ["RGTI","QBTS","IONQ","QUBT","ARQQ","IBM"],
+  semi:      ["NVDA","AMD","INTC","QCOM","AVGO","MRVL","ON","STX","MU","SWKS","NVTS","ALGM"],
+  mining:    ["NEM","EQX","CDE","HYMC","MP","UUUU","AEM","WPM","KGC","PAAS"]
+};
+
+let allScResults = [];
+let scanTimer = null;
+let scanStart = null;
+let scanAborted = false;
+
+/* ── TOAST ── */
+function showToast(msg, dur=3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+/* ── TABS ── */
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'briefing') loadBriefing();
+  if (name === 'rotation') loadRotations();
+  if (name === 'watchlist') loadWatchlist();
+  if (name === 'macro') loadMacroImpact().catch(e => console.error('Macro error:', e));
+}
+
+/* ── GET SELECTED TICKERS ── */
+function getSelectedTickers() {
+  const seen = new Set(), result = [];
+  const add = t => { if (!seen.has(t)) { seen.add(t); result.push(t); } };
+  if (document.getElementById('grp-watchlist')?.checked) GROUPS.watchlist.forEach(add);
+  if (document.getElementById('grp-ai')?.checked)        GROUPS.ai.forEach(add);
+  if (document.getElementById('grp-quantum')?.checked)   GROUPS.quantum.forEach(add);
+  if (document.getElementById('grp-semi')?.checked)      GROUPS.semi.forEach(add);
+  if (document.getElementById('grp-mining')?.checked)    GROUPS.mining.forEach(add);
+  document.getElementById('custom-tickers').value.trim().toUpperCase()
+    .split(/[\s,\n]+/).filter(Boolean).forEach(add);
+  return result;
+}
+
+/* ── SCAN ── */
+async function startScan() {
+  const tickers = getSelectedTickers();
+  const yahooOn = document.getElementById('grp-yahoo')?.checked;
+  if (!tickers.length && !yahooOn) { showToast('⚠️ Select at least one group', 2500); return; }
+
+  scanAborted = false;
+  scanStart   = Date.now();
+  document.getElementById('progress-overlay').classList.add('show');
+  document.getElementById('spin-ring').className = 'spin-ring';
+  document.getElementById('prog-title').textContent = '🔍 Scanning Markets…';
+  document.getElementById('prog-subtitle').textContent = `Scoring ${yahooOn ? '130+' : tickers.length} tickers…`;
+  document.getElementById('prog-bar').className = 'prog-bar-inner';
+  document.getElementById('prog-bar').style.width = '0%';
+  document.getElementById('prog-count').textContent = '0';
+  document.getElementById('prog-found').textContent = '0';
+  document.getElementById('prog-time').textContent = '0s';
+  document.getElementById('scan-btn').disabled = true;
+
+  scanTimer = setInterval(() => {
+    const e = Math.round((Date.now()-scanStart)/1000);
+    document.getElementById('prog-time').textContent = e < 60 ? e+'s' : Math.floor(e/60)+'m '+(e%60)+'s';
+  }, 1000);
+
+  showToast('🔍 Scan started…', 5000);
+  try {
+    const mode = yahooOn ? 'full' : 'custom';
+    // Grab current mtime BEFORE scan so we only accept NEW results
+    let baseMtime = 0;
+    try { const st = await fetch('/scan-status'); const sj = await st.json(); baseMtime = sj.mtime||0; } catch {}
+    await fetch('/run-screener?mode='+mode+'&tickers='+tickers.join(','));
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      if (scanAborted) { clearInterval(poll); return; }
+      attempts++;
+      document.getElementById('prog-bar').style.width = Math.min((attempts/40)*100, 92)+'%';
+      try {
+        const st = await fetch('/scan-status'); 
+        const sj = await st.json();
+        if (sj.mtime > baseMtime) {
+          const res = await fetch('/screener_results.json?'+Date.now());
+          if (res.ok) {
+            const data = await res.json();
+            if (data.length > 0) {
+              clearInterval(poll); clearInterval(scanTimer);
+              allScResults = data;
+              document.getElementById('prog-count').textContent = data.length;
+              document.getElementById('prog-found').textContent = data.filter(r=>r.grade==='A+'||r.grade==='A').length;
+              document.getElementById('prog-bar').style.width = '100%';
+              setTimeout(() => {
+                document.getElementById('progress-overlay').classList.remove('show');
+                document.getElementById('scan-btn').disabled = false;
+              }, 600);
+              renderScanResults(data);
+              renderStats(data, []);
+              showToast(`✅ Done — ${data.length} scored · ${data.filter(r=>r.grade==='A+'||r.grade==='A').length} A+/A found!`, 5000);
+            }
+          }
+        }
+      } catch {}
+      if (attempts > 120) { clearInterval(poll); clearInterval(scanTimer); hideProg(); }
+    }, 8000);
+  } catch {
+    clearInterval(scanTimer); hideProg();
+    showToast('❌ Cannot connect — is server.py running?', 4000);
+  }
+}
+
+function stopScan() { scanAborted = true; clearInterval(scanTimer); hideProg(); showToast('⏹ Stopped', 2000); }
+function hideProg() {
+  document.getElementById('progress-overlay').classList.remove('show');
+  document.getElementById('scan-btn').disabled = false;
+}
+
+/* ── FILTERS ── */
+function applyFilters(results) {
+  const grade = document.getElementById('sc-filter-grade').value;
+  const minSI = parseFloat(document.getElementById('sc-filter-si').value || 0);
+  const style = document.getElementById('sc-filter-style').value;
+  return results.filter(r => {
+    if (grade==='top'   && r.grade!=='A+' && r.grade!=='A')  return false;
+    if (grade==='bplus' && (GRADE_ORDER[r.grade]||99) > 3)   return false;
+    if ((r.short_pct||0) < minSI)                             return false;
+    if (style!=='all' && r.style!==style)                     return false;
+    return true;
+  });
+}
+
+/* ── RENDER SCANNER RESULTS ── */
+function scoreColor(s, m) {
+  const p = s/m;
+  if (p>=.75) return '#f59e0b';
+  if (p>=.60) return '#22c55e';
+  if (p>=.45) return '#3b82f6';
+  if (p>=.30) return '#a855f7';
+  return '#ef4444';
+}
+
+function renderScanResults(raw) {
+  const results = applyFilters(raw);
+  const c = document.getElementById('scanner-results');
+  if (!results.length) { c.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">No results match filters</div></div>`; return; }
+  let html = '';
+  for (const grade of ['A+','A','B+','B','C']) {
+    const group = results.filter(r => r.grade===grade);
+    if (!group.length) continue;
+    const canAnalyse = grade==='A+' || grade==='A';
+    html += `<div class="sc-section">
+      <div class="sec-header" onclick="this.closest('.sc-section').classList.toggle('collapsed')">
+        <span class="sec-title" style="color:${GRADE_COLOR[grade]}">${GRADE_ICONS[grade]} Grade ${grade}</span>
+        <div class="sec-line"></div>
+        <span class="sec-count">${group.length}</span>
+        <span class="sec-toggle">▾</span>
+      </div>
+      <div class="sc-cards">${group.map(r => scCardHTML(r, canAnalyse)).join('')}</div>
+    </div>`;
+  }
+  c.innerHTML = html;
+}
+
+function scCardHTML(r, canAnalyse) {
+  const gc  = SC_CLASS[r.grade] || '';
+  const fc  = scoreColor(r.score, r.max_score);
+  const pct = Math.round((r.score/r.max_score)*100);
+  const si  = r.short_pct || 0;
+  const siCol = si>=20?'#991b1b':si>=10?'#92400e':'var(--muted)';
+  return `<div class="sc-card ${gc}">
+    <div class="sc-top">
+      <div><div class="sc-sym">${r.ticker}</div><div class="sc-wl">${r.watchlist?'★ watchlist':''}</div></div>
+      <div style="text-align:right"><div class="sc-grade">${r.grade}</div><div class="sc-style style-${r.style||'watch'}">${r.style||'watch'}</div></div>
+    </div>
+    <div class="sc-score-row">
+      <div class="sc-score-bar"><div class="sc-score-fill" style="width:${pct}%;background:${fc}"></div></div>
+      <div class="sc-score-txt">${r.score}/${r.max_score}</div>
+    </div>
+    <div class="sc-si-row"><span class="sc-si-label">Short Interest</span><span class="sc-si-val" style="color:${siCol}">${si>0?si.toFixed(1)+'%':'—'}</span></div>
+    <div class="sc-btns">
+      <button class="sc-btn analyse${canAnalyse?'':' disabled-btn'}" onclick="${canAnalyse?`analyseStock('${r.ticker}')`:''}" ${canAnalyse?'':'disabled'}>🧠 Analyse</button>
+      <a class="sc-btn" href="https://finviz.com/quote.ashx?t=${r.ticker}" target="_blank">📸 Finviz</a>
+    </div>
+  </div>`;
+}
+
+/* ── MINI CHAT ── */
+const miniChatHistory = {}; // per-ticker chat history
+const miniChatImages = {};  // per-ticker pending image
+
+function toggleMiniChat(ticker) {
+  const body = document.getElementById(`chat-body-${ticker}`);
+  const arrow = document.getElementById(`chat-arrow-${ticker}`);
+  const open = body.classList.toggle('open');
+  arrow.textContent = open ? '▾' : '▸';
+}
+
+function miniChatPaste(ticker, e) {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      e.preventDefault();
+      const file = item.getAsFile();
+      const reader = new FileReader();
+      reader.onload = ev => {
+        miniChatImages[ticker] = ev.target.result;
+        document.getElementById(`chat-imgprev-${ticker}`).textContent = '📎 Screenshot pasted ✅';
+      };
+      reader.readAsDataURL(file);
+      break;
+    }
+  }
+}
+
+function miniChatAttach(ticker, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    miniChatImages[ticker] = e.target.result; // base64 data URL
+    document.getElementById(`chat-imgprev-${ticker}`).textContent = `📎 ${file.name} attached`;
+  };
+  reader.readAsDataURL(file);
+}
+
+function addMiniMsg(ticker, role, text) {
+  const msgs = document.getElementById(`chat-msgs-${ticker}`);
+  const div = document.createElement('div');
+  div.className = `mini-msg ${role}`;
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function sendMiniChat(ticker) {
+  const input = document.getElementById(`chat-input-${ticker}`);
+  const sendBtn = document.getElementById(`chat-send-${ticker}`);
+  const text = input.value.trim();
+  if (!text) return;
+
+  // Get the card's current analysis context
+  let cardContext = '';
+  try {
+    const res = await fetch(`results/${ticker}_analysis.json`);
+    if (res.ok) {
+      const d = await res.json();
+      cardContext = `Current analysis: Grade=${d.overall_grade}, Bias=${d.bias}, Entry=${d.entry}, SL=${d.sl}, TP1=${d.tp1}, TP2=${d.tp2}, RR=${d.rr}, Summary="${d.summary}", WaitFor="${d.wait_for||'N/A'}", ShortSqueeze=${d.short_squeeze_potential}`;
+    }
+  } catch {}
+
+  addMiniMsg(ticker, 'user', text + (miniChatImages[ticker] ? ' [+ screenshot]' : ''));
+  input.value = '';
+  sendBtn.disabled = true;
+  sendBtn.textContent = '...';
+
+  // Build history
+  if (!miniChatHistory[ticker]) miniChatHistory[ticker] = [];
+  
+  // Build message content
+  const msgContent = [];
+  if (miniChatImages[ticker]) {
+    const b64 = miniChatImages[ticker].split(',')[1];
+    const mime = miniChatImages[ticker].split(';')[0].split(':')[1];
+    msgContent.push({type:'image', source:{type:'base64', media_type: mime, data: b64}});
+    delete miniChatImages[ticker];
+    document.getElementById(`chat-imgprev-${ticker}`).textContent = '';
+  }
+  msgContent.push({type:'text', text: text});
+
+  miniChatHistory[ticker].push({role:'user', content: msgContent});
+
+  try {
+    const response = await fetch(`${window.location.origin}/mini-chat`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        ticker,
+        context: cardContext,
+        messages: miniChatHistory[ticker]
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.reply || data.error || 'Error getting response';
+    
+    // Check if reply contains an update plan
+    const updateMatch = reply.match(/UPDATE_PLAN:({.*?})/s);
+    let cleanReply = reply.replace(/UPDATE_PLAN:{.*?}/s, '').trim();
+    
+    addMiniMsg(ticker, 'claude', cleanReply);
+    miniChatHistory[ticker].push({role:'assistant', content: cleanReply});
+
+    // Update card if plan changed
+    if (updateMatch) {
+      try {
+        const updates = JSON.parse(updateMatch[1]);
+        updateCardLevels(ticker, updates);
+      } catch {}
+    }
+
+  } catch(e) {
+    addMiniMsg(ticker, 'claude', 'Error: ' + e.message);
+  }
+
+  sendBtn.disabled = false;
+  sendBtn.textContent = 'Send';
+}
+
+function updateCardLevels(ticker, updates) {
+  // Update the displayed card levels
+  const card = document.getElementById(`chat-${ticker}`)?.closest('.dr-card');
+  if (!card) return;
+  
+  const fieldMap = {
+    entry: '.lvl-entry .lvl-val',
+    sl: '.lvl-sl .lvl-val',
+    tp1: '.lvl-tp1 .lvl-val',
+    tp2: '.lvl-tp2 .lvl-val',
+    rr: '.lvl-rr .lvl-val',
+  };
+  
+  Object.entries(updates).forEach(([key, val]) => {
+    if (fieldMap[key]) {
+      const el = card.querySelector(fieldMap[key]);
+      if (el) { el.textContent = val; el.style.color = '#3b82f6'; }
+    }
+    if (key === 'wait_for') {
+      const wb = card.querySelector('.wait-text');
+      if (wb) wb.textContent = val;
+    }
+    if (key === 'bias') {
+      const badge = card.querySelector('.badge:not(.badge-grade)');
+      if (badge) badge.textContent = val;
+    }
+  });
+  
+  // Flash card to show update
+  card.classList.add('card-updated');
+  setTimeout(() => card.classList.remove('card-updated'), 700);
+  
+  addMiniMsg(ticker, 'claude', '✅ Card updated with revised levels!');
+}
+
+/* ── QUICK ANALYSE ── */
+async function quickAnalyse() {
+  const input = document.getElementById('quick-analyse-input');
+  const ticker = input.value.trim().toUpperCase();
+  if (!ticker) { showToast('⚠️ Enter a ticker first', 2000); return; }
+  input.value = '';
+  analyseStock(ticker);
+}
+
+/* ── ANALYSE ── */
+async function analyseStock(ticker) {
+  scanStart = Date.now();
+  document.getElementById('progress-overlay').classList.add('show');
+  document.getElementById('spin-ring').className = 'spin-ring green';
+  document.getElementById('prog-title').textContent = `🧠 God-Tier Analysis: ${ticker}…`;
+  document.getElementById('prog-subtitle').textContent = 'Gathering context · 3 masters analyzing · Generating entry options…';
+  document.getElementById('prog-bar').className = 'prog-bar-inner green';
+  document.getElementById('prog-bar').style.width = '0%';
+  document.getElementById('prog-count').className = 'prog-stat-val green';
+
+  scanTimer = setInterval(() => {
+    const e = Math.round((Date.now()-scanStart)/1000);
+    document.getElementById('prog-time').textContent = e+'s';
+    document.getElementById('prog-bar').style.width = Math.min((e/60)*100, 90)+'%';
+    const steps = ['📊 Gathering sector/RS context…','🌍 Geo expert analyzing impact…','🧠 ICT master reading structure…','👥 Psychologist analyzing flows…','💬 Claude synthesis…','📝 Formatting results…'];
+    document.getElementById('prog-subtitle').textContent = steps[Math.min(Math.floor(e/10), steps.length-1)];
+  }, 1000);
+
+  showToast(`🧠 God-tier analysis for ${ticker}…`, 8000);
+  try {
+    // Call our god-tier analysis endpoint
+    const response = await fetch('/api/deep-analysis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticker })
+    });
+    
+    if (!response.ok) throw new Error('Analysis failed');
+    
+    const result = await response.json();
+    
+    clearInterval(scanTimer);
+    document.getElementById('prog-bar').style.width = '100%';
+    
+    setTimeout(() => {
+      hideProg();
+      
+      // Display the god-tier card
+      showGodTierCard(result);
+      
+      // Switch to daily tab
+      switchTab('daily', document.querySelectorAll('.tab')[1]);
+      showToast(`✅ ${ticker} god-tier analysis complete!`, 4000);
+    }, 600);
+    
+  } catch (err) {
+    clearInterval(scanTimer);
+    hideProg();
+    console.error('Analysis error:', err);
+    showToast(`❌ Analysis failed: ${err.message}`, 4000);
+  }
+}
+
+/* ── DAILY REPORT CARD ── */
+const val = v => (v !== undefined && v !== null && v !== '') ? v : '—';
+const fmtDate = raw => {
+  if (!raw || raw==='N/A') return '—';
+  const d = new Date(raw); if (isNaN(d)) return raw;
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+};
+function biasClass(bias) {
+  if (!bias) return 'bias-neut';
+  const b = bias.toLowerCase();
+  return b.includes('bull')?'bias-bull':b.includes('bear')?'bias-bear':'bias-neut';
+}
+
+// Format cache status with age
+function formatCacheStatus(cacheData) {
+  if (!cacheData) return 'Fresh';
+  const status = cacheData.analysis || 'fresh';
+  const age = cacheData.analysis_age_hours || 0;
+  const ageStr = age < 1 ? 'just now' : age < 24 ? `${Math.floor(age)}h ago` : `${Math.floor(age/24)}d ago`;
+  return `${status.charAt(0).toUpperCase() + status.slice(1)} (${ageStr})`;
+}
+
+// Toggle expandable section
+function toggleSection(btn) {
+  const content = btn.nextElementSibling;
+  btn.classList.toggle('expanded');
+  content.style.display = content.style.display === 'none' ? 'block' : 'none';
+}
+
+function drCardHTML(d) {
+  const grade  = d.overall_grade || '?';
+  const dc     = DR_CLASS[grade] || '';
+  const si     = parseFloat(d.short_pct) || 0;
+  const siCls  = si>=20?'high':si>=10?'':'' ;
+  
+  // Format last scanned time
+  let scanTime = '—';
+  if (d.last_scanned) {
+    try {
+      const scanDate = new Date(d.last_scanned);
+      const now = new Date();
+      const diffMs = now - scanDate;
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMs / 3600000);
+      const diffDays = Math.floor(diffMs / 86400000);
+      
+      const timeStr = scanDate.toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+      let relativeStr = '';
+      if (diffMins < 1) relativeStr = 'just now';
+      else if (diffMins < 60) relativeStr = `${diffMins}m ago`;
+      else if (diffHours < 24) relativeStr = `${diffHours}h ago`;
+      else if (diffDays < 7) relativeStr = `${diffDays}d ago`;
+      else relativeStr = 'over a week ago';
+      
+      scanTime = `${timeStr} (${relativeStr})`;
+    } catch (e) {
+      scanTime = d.last_scanned;
+    }
+  }
+  
+  return `<div class="dr-card ${dc}">
+    <div class="card-header">
+      <span class="ticker">${d.ticker||'?'}</span>
+      <div class="badges">
+        <span class="badge badge-grade">${grade}</span>
+        <span class="badge ${biasClass(d.bias)}">${val(d.bias)}</span>
+      </div>
+    </div>
+
+    <p class="summary" onclick="this.classList.toggle('expanded')">${val(d.summary)}</p>
+
+    <div class="sec-label">Trade Levels</div>
+    <div class="levels">
+      <div class="lvl lvl-entry"><div class="lvl-label">Entry</div><div class="lvl-val">${val(d.entry)}</div></div>
+      <div class="lvl lvl-sl">  <div class="lvl-label">SL</div>   <div class="lvl-val">${val(d.sl)}</div></div>
+      <div class="lvl lvl-tp1"> <div class="lvl-label">TP 1</div> <div class="lvl-val">${val(d.tp1)}</div></div>
+      <div class="lvl lvl-tp2"> <div class="lvl-label">TP 2</div> <div class="lvl-val">${val(d.tp2)}</div></div>
+      <div class="lvl lvl-rr">  <div class="lvl-label">R : R</div><div class="lvl-val">${val(d.rr)}</div></div>
+    </div>
+
+    <div class="meta">
+      <div class="meta-item"><div class="meta-label">Short Interest</div><div class="meta-val ${siCls}">${si>0?si+'%':'—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Next Earnings</div><div class="meta-val">${fmtDate(d.next_earnings_date)}</div></div>
+      <div class="meta-item"><div class="meta-label">Analyst Rating</div><div class="meta-val">${d.analyst_bull_pct!=null?d.analyst_bull_pct+'%':'—'}</div></div>
+      <div class="meta-item"><div class="meta-label">Squeeze Potential</div><div class="meta-val ${d.short_squeeze_potential==='High'?'high':d.short_squeeze_potential==='Low'?'low':''}">${val(d.short_squeeze_potential)}</div></div>
+    </div>
+
+    ${d.wait_for?`<div class="wait-box"><div class="wait-label">⏳ Wait For</div><div class="wait-text">${d.wait_for}</div></div>`:''}
+
+    <div class="mini-chat">
+      <button class="mini-chat-toggle" onclick="document.getElementById('chat-${d.ticker}').classList.toggle('open')">
+        💬 Ask Claude about this analysis
+      </button>
+      <div id="chat-${d.ticker}" class="mini-chat-body">
+        <div id="chat-${d.ticker}-msgs" class="mini-chat-messages"></div>
+        <div class="mini-chat-input-row">
+          <input type="text" class="mini-chat-input" id="chat-${d.ticker}-in" placeholder="Ask about ${d.ticker}…">
+          <button class="mini-chat-send" onclick="sendChatMsg('${d.ticker}')">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <span>${d.ticker||''} · ${grade} · ${d.bias||'Neutral'}</span>
+      <div class="card-footer-btns">
+        <button class="card-btn-mini" onclick="copyEntryLevels('${d.ticker}')">📋 Copy Levels</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── GOD-TIER ANALYSIS CARD ── */
+function godTierCardHTML(analysis) {
+  if (!analysis || !analysis.analysis_json) return '';
+  
+  const a = analysis.analysis_json;
+  const ticker = analysis.ticker || '?';
+  const confidence = a.confidence || 0;
+  const cacheStatus = analysis.cache_status || {};
+  
+  // Determine card accent color based on confidence
+  let cardClass = 'g-c'; // Red by default
+  if (confidence >= 80) cardClass = 'g-a'; // Green 80+
+  else if (confidence >= 70) cardClass = 'g-bplus'; // Blue 70+
+  else if (confidence >= 60) cardClass = 'g-b'; // Purple 60+
+  else if (confidence >= 50) cardClass = 'g-aplus'; // Amber 50+
+  
+  // Get first 2-3 sentences for preview
+  const fullSummary = a.summary || 'Analysis ready.';
+  const summaryLines = fullSummary.split('\n').filter(l => l.trim());
+  const previewSummary = summaryLines.slice(0, 2).join(' ').substring(0, 180);
+  const showMore = fullSummary.length > 200;
+  
+  // Parse entries (Setup A, B, C) - WITH BASIS LABELS
+  let entriesHTML = '';
+  if (a.entries && a.entries.length > 0) {
+    const setupNames = ['Setup A', 'Setup B', 'Setup C'];
+    const setupBasis = [
+      'EMA touch + Fib level',
+      'Conservative pullback',
+      'Await confirmation'
+    ];
+    
+    a.entries.forEach((entry, idx) => {
+      entriesHTML += `
+        <div style="margin-bottom: 12px;">
+          <div class="sec-label" style="margin-bottom: 4px;">
+            ${setupNames[idx]} 
+            <span style="font-size: .65rem; color: var(--muted); font-weight: 400;">— Based on: ${setupBasis[idx]}</span>
+          </div>
+          <div class="levels" style="gap: 6px;">
+            <div class="lvl lvl-entry"><div class="lvl-label">Entry</div><div class="lvl-val" style="font-size: .8rem;">${entry.entry || '—'}</div></div>
+            <div class="lvl lvl-sl"><div class="lvl-label">SL</div><div class="lvl-val" style="font-size: .8rem;">${entry.sl || '—'}</div></div>
+            <div class="lvl lvl-tp1"><div class="lvl-label">TP 1</div><div class="lvl-val" style="font-size: .8rem;">${entry.tp1 || '—'}</div></div>
+            <div class="lvl lvl-tp2"><div class="lvl-label">TP 2</div><div class="lvl-val" style="font-size: .8rem;">${entry.tp2 || '—'}</div></div>
+            <div class="lvl lvl-rr"><div class="lvl-label">R : R</div><div class="lvl-val" style="font-size: .8rem;">${entry.rr || '—'}</div></div>
+          </div>
+        </div>
+      `;
+    });
+  }
+  
+  // Meta items - 4 columns, same style as entry boxes
+  const metaHTML = `
+    <div class="meta" style="grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
+      ${a.short_interest ? `<div class="meta-item" style="padding: 10px 12px;">
+        <div class="meta-label" style="font-size: .65rem; margin-bottom: 4px; color: var(--muted);">SHORT INTEREST</div>
+        <div class="meta-val" style="font-size: .85rem; font-weight: 700; color: var(--text);">${a.short_interest}</div>
+      </div>` : ''}
+      ${a.next_earnings_date ? `<div class="meta-item" style="padding: 10px 12px;">
+        <div class="meta-label" style="font-size: .65rem; margin-bottom: 4px; color: var(--muted);">NEXT EARNINGS</div>
+        <div class="meta-val" style="font-size: .85rem; font-weight: 700; color: var(--text);">${a.next_earnings_date}</div>
+      </div>` : ''}
+      ${a.analyst_bull_pct ? `<div class="meta-item" style="padding: 10px 12px;">
+        <div class="meta-label" style="font-size: .65rem; margin-bottom: 4px; color: var(--muted);">ANALYST RATING</div>
+        <div class="meta-val" style="font-size: .85rem; font-weight: 700; color: var(--text);">${a.analyst_bull_pct}%</div>
+      </div>` : ''}
+      ${a.short_squeeze_potential ? `<div class="meta-item" style="padding: 10px 12px;">
+        <div class="meta-label" style="font-size: .65rem; margin-bottom: 4px; color: var(--muted);">SQUEEZE POTENTIAL</div>
+        <div class="meta-val" style="font-size: .85rem; font-weight: 700; color: var(--text);">${a.short_squeeze_potential}</div>
+      </div>` : ''}
+    </div>
+  `;
+  
+  // Wait For / Recommendations box
+  const waitForHTML = `
+    <div style="background: #fef3c7; border: 1px solid #fde68a; border-left: 3px solid #f59e0b; border-radius: 9px; padding: 12px 14px; margin-bottom: 12px;">
+      <div style="font-size: .7rem; font-weight: 700; color: #92400e; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .5px;">💡 Wait For</div>
+      <div style="font-family: 'OpenDyslexic', sans-serif; font-size: .8rem; color: #78350f; line-height: 1.6;">
+        ${a.why_confident || 'Await confirmation before entering. Monitor structure for clear signal.'}
+      </div>
+    </div>
+  `;
+  
+  // Risk warnings (collapsible)
+  let warningsHTML = '';
+  if (a.risk_warnings && a.risk_warnings.length > 0) {
+    warningsHTML = `
+      <button class="expandable-btn" onclick="toggleSection(this)" style="margin-bottom: 0;">⚠️ Risk Warnings</button>
+      <div class="expandable-content">
+        <ul style="margin: 0; padding-left: 14px; font-size: .7rem; color: var(--muted); line-height: 1.4;">
+          ${a.risk_warnings.map(w => `<li>${w}</li>`).join('')}
+        </ul>
+      </div>
+    `;
+  }
+  
+  return `<div class="dr-card ${cardClass}">
+    <div class="card-header">
+      <span class="ticker">${ticker}</span>
+      <div class="badges">
+        <span class="badge" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); padding: 4px 10px; font-size: .65rem;">${typeof confidence === 'number' ? confidence + '%' : confidence}</span>
+        <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); padding: 4px 10px; font-size: .65rem;">${a.decision || 'ANALYZE'}</span>
+      </div>
+    </div>
+    
+    <!-- CLICKABLE SUMMARY - PROPER TOGGLE -->
+    <p style="font-size: .85rem; color: var(--text); line-height: 1.6; margin-bottom: 12px; padding: 0; cursor: pointer;" onclick="document.getElementById('summary-${ticker}').classList.toggle('hidden'); this.style.display = this.style.display === 'none' ? 'block' : 'none';">
+      ${previewSummary}${showMore ? '...' : ''}
+    </p>
+    ${showMore ? `<div id="summary-${ticker}" class="hidden" style="font-size: .8rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px; padding: 10px; background: var(--surface2); border-radius: 8px; white-space: pre-wrap;">${fullSummary}</div>` : ''}
+    
+    <!-- ENTRY OPTIONS / TRADE LEVELS WITH BASIS -->
+    <div class="sec-label" style="margin-bottom: 8px; margin-top: 12px;">Trade Levels</div>
+    ${entriesHTML}
+    
+    <!-- META ITEMS - 4 COLUMNS -->
+    ${metaHTML}
+    
+    <!-- WAIT FOR BOX -->
+    ${waitForHTML}
+    
+    <!-- RISK WARNINGS -->
+    ${warningsHTML}
+    
+    <!-- WHAT I SEE - COLLAPSIBLE -->
+    ${a.what_i_see ? `
+    <button class="expandable-btn" onclick="toggleSection(this)" style="margin-top: 12px; margin-bottom: 0;">📊 What I See</button>
+    <div class="expandable-content">
+      <div style="font-size: .75rem; color: var(--muted); line-height: 1.5; white-space: pre-wrap;">${a.what_i_see}</div>
+    </div>
+    ` : ''}
+    
+    <!-- GEOPOLITICAL ANALYSIS -->
+    ${a.geopolitical_analysis ? `
+    <button class="expandable-btn" onclick="toggleSection(this)" style="margin-top: 8px; margin-bottom: 0;">🌍 Geopolitical Analysis</button>
+    <div class="expandable-content">
+      <div style="font-size: .75rem; color: var(--muted); line-height: 1.5;">
+        <strong>Main Events:</strong> ${a.geopolitical_analysis.main_events || 'N/A'}<br>
+        <strong>Short-term Impact:</strong> ${a.geopolitical_analysis.short_term_impact || 'N/A'}<br>
+        <strong>Long-term Impact:</strong> ${a.geopolitical_analysis.long_term_impact || 'N/A'}<br>
+        <strong>Tailwind/Headwind:</strong> ${a.geopolitical_analysis.tailwind_or_headwind || 'N/A'}
+      </div>
+    </div>
+    ` : ''}
+    
+    <!-- PSYCHOLOGICAL ANALYSIS -->
+    ${a.psychological_analysis ? `
+    <button class="expandable-btn" onclick="toggleSection(this)" style="margin-top: 8px; margin-bottom: 0;">💡 Market Psychology</button>
+    <div class="expandable-content">
+      <div style="font-size: .75rem; color: var(--muted); line-height: 1.5;">
+        <strong>Institutional Action:</strong> ${a.psychological_analysis.institutional_action || 'N/A'}<br>
+        <strong>Retail Sentiment:</strong> ${a.psychological_analysis.retail_sentiment || 'N/A'}<br>
+        <strong>Options Signal:</strong> ${a.psychological_analysis.options_signal || 'N/A'}<br>
+        <strong>Flow Direction:</strong> ${a.psychological_analysis.flow_direction || 'N/A'}
+      </div>
+    </div>
+    ` : ''}
+    
+    <!-- ICT STRUCTURE -->
+    ${a.ict_structure ? `
+    <button class="expandable-btn" onclick="toggleSection(this)" style="margin-top: 8px; margin-bottom: 0;">🎯 ICT Structure</button>
+    <div class="expandable-content">
+      <div style="font-size: .75rem; color: var(--muted); line-height: 1.5;">
+        <strong>Market Structure:</strong> ${a.ict_structure.market_structure || 'N/A'}<br>
+        <strong>Kill Zone Active:</strong> ${a.ict_structure.kill_zone_active || 'N/A'}<br>
+        <strong>Breaker Blocks:</strong> ${Array.isArray(a.ict_structure.breaker_blocks) ? a.ict_structure.breaker_blocks.join(', ') : a.ict_structure.breaker_blocks || 'N/A'}<br>
+        <strong>Order Blocks:</strong> ${Array.isArray(a.ict_structure.order_blocks) ? a.ict_structure.order_blocks.join(', ') : a.ict_structure.order_blocks || 'N/A'}<br>
+        <strong>Patterns Forming:</strong> ${Array.isArray(a.ict_structure.patterns_forming) ? a.ict_structure.patterns_forming.join(', ') : a.ict_structure.patterns_forming || 'N/A'}
+      </div>
+    </div>
+    ` : ''}
+    
+    <!-- CONFLUENCE SCORES -->
+    ${a.confluence_scores ? `
+    <button class="expandable-btn" onclick="toggleSection(this)" style="margin-top: 8px; margin-bottom: 0;">📈 Confluence Scores</button>
+    <div class="expandable-content">
+      <div style="font-size: .75rem; color: var(--muted); line-height: 1.5;">
+        <strong>Technical:</strong> ${a.confluence_scores.technical || 'N/A'}/10<br>
+        <strong>Geopolitical:</strong> ${a.confluence_scores.geopolitical || 'N/A'}/10<br>
+        <strong>Psychological:</strong> ${a.confluence_scores.psychological || 'N/A'}/10<br>
+        <strong>Sector Tailwind:</strong> ${a.confluence_scores.sector_tailwind || 'N/A'}/10<br>
+        <strong>Macro Support:</strong> ${a.confluence_scores.macro_support || 'N/A'}/10<br>
+        <strong>Relative Strength:</strong> ${a.confluence_scores.relative_strength || 'N/A'}/10<br>
+        <strong style="color: var(--text);">Overall Confidence: ${a.confluence_scores.overall_confidence || 'N/A'}%</strong>
+      </div>
+    </div>
+    ` : ''}
+    
+    <!-- ASK CLAUDE LINK -->
+    <div style="margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--border);">
+      <a href="javascript:void(0)" style="font-size: .75rem; color: var(--muted); text-decoration: none; cursor: pointer;">💬 Ask Claude about this analysis</a>
+    </div>
+    
+    <!-- FOOTER WITH REFRESH BUTTON -->
+    <div class="card-footer" style="margin-top: 10px;">
+      <span style="font-size: .75rem;">${ticker} · ${typeof confidence === 'number' ? confidence + '%' : confidence} · ${a.decision || 'ANALYZE'}</span>
+      <div class="card-footer-btns">
+        <button class="card-btn-mini" onclick="refreshAnalysis('${ticker}')" style="font-size: .7rem; padding: 4px 10px;">🔄 Refresh</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Helper to show god-tier card
+function showGodTierCard(analysisData) {
+  const grid = document.getElementById('dr-grid');
+  const ticker = analysisData.ticker;
+  
+  // Check if card already exists
+  const existingCard = grid.querySelector(`[data-ticker="${ticker}"]`);
+  if (existingCard) {
+    existingCard.remove();
+  }
+  
+  const cardDiv = document.createElement('div');
+  cardDiv.setAttribute('data-ticker', ticker);
+  cardDiv.innerHTML = godTierCardHTML(analysisData);
+  grid.innerHTML = ''; // Clear empty state
+  grid.appendChild(cardDiv);
+}
+
+/* ── LOAD DAILY REPORT ── */
+async function loadDailyReport(silent=false) {
+  const grid = document.getElementById('dr-grid');
+  try {
+    // Fetch list of analysis files from JSON endpoint
+    const listRes = await fetch('/results/');
+    if (!listRes.ok) throw new Error('Cannot fetch results list');
+    const files = await listRes.json();  // Parse as JSON, not HTML
+    
+    if (!files || !Array.isArray(files) || files.length === 0) {
+      if (!silent) grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">No analyses yet</div><div class="empty-sub">Scan → click Analyse on A+/A cards.</div></div>`;
+      return [];
+    }
+    
+    // Load each analysis file
+    const analyses = [];
+    for (const file of files) {
+      try {
+        const res = await fetch(`/results/${file.filename}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ticker) {
+            analyses.push(data);
+          }
+        }
+      } catch (e) {
+        console.error(`Error loading ${file.filename}:`, e);
+      }
+    }
+    
+    if (analyses.length === 0) {
+      if (!silent) grid.innerHTML = `<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">No valid analyses</div><div class="empty-sub">Try running an analysis again.</div></div>`;
+      return [];
+    }
+    
+    // Sort by grade (A+ first, then A, B+, B, C)
+    const gradeOrder = {'A+': 0, 'A': 1, 'B+': 2, 'B': 3, 'C': 4};
+    analyses.sort((a, b) => {
+      const aGrade = gradeOrder[a.overall_grade] || 99;
+      const bGrade = gradeOrder[b.overall_grade] || 99;
+      return aGrade - bGrade;
+    });
+    
+    // Render all cards
+    grid.innerHTML = analyses.map(drCardHTML).join('');
+    document.getElementById('last-run').textContent = new Date().toLocaleString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+    renderStats(allScResults, analyses);
+    
+    if (!silent) showToast(`✅ Loaded ${analyses.length} analysis/analyses`, 2000);
+    return analyses;
+    
+  } catch (e) {
+    console.error('loadDailyReport error:', e);
+    if (!silent) grid.innerHTML = `<div class="empty-state"><div class="empty-icon">❌</div><div class="empty-title">Error loading analyses</div><div class="empty-sub">${e.message}</div></div>`;
+    return [];
+  }
+}
+
+/* ── STATS BAR ── */
+function renderStats(scData, drData) {
+  let html = '';
+  if (scData?.length) {
+    const counts = {};
+    scData.forEach(r => { counts[r.grade]=(counts[r.grade]||0)+1; });
+    html += `<div class="stat-item">📋 <strong>${scData.length}</strong> scanned</div>`;
+    ['A+','A','B+'].forEach(g => { if(counts[g]) html += `<div class="stat-item"><strong style="color:${GRADE_COLOR[g]}">${counts[g]}</strong>&nbsp;${g}</div>`; });
+    const sq = scData.filter(r=>(r.short_pct||0)>=20).length;
+    if (sq) html += `<div class="stat-item">🔥 <strong>${sq}</strong> squeeze</div>`;
+  }
+  if (drData?.length) {
+    html += `<div class="stat-item">📊 <strong>${drData.length}</strong> analyses</div>`;
+    const bull = drData.filter(d=>(d.bias||'').toLowerCase().includes('bull')).length;
+    if (bull) html += `<div class="stat-item">🟢 <strong>${bull}</strong> bullish</div>`;
+  }
+  document.getElementById('stats-bar').innerHTML = html;
+}
+
+/* ── MACRO ── */
+function renderMacro() {
+  const events = [{label:'NFP',days:7,emoji:'💼'},{label:'FOMC',days:14,emoji:'🏦'},{label:'CPI',days:21,emoji:'📈'},{label:'PCE',days:28,emoji:'💰'}];
+  document.getElementById('macro-events').innerHTML = events.map(e => {
+    const cls = e.days===0?'today':e.days<=7?'soon':'upcoming';
+    return `<span class="macro-ev ${cls}">${e.emoji} ${e.label} <b>${e.days===0?'TODAY':e.days+'d'}</b></span>`;
+  }).join('');
+}
+
+/* ── MARKET STATUS ── */
+function updateMarketStatus() {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset()*60000;
+  const ny = new Date(utc - 4*3600000);
+  const nyM = ny.getHours()*60+ny.getMinutes();
+  const usOpen = nyM>=570&&nyM<960&&now.getDay()>0&&now.getDay()<6;
+  const lse = new Date(utc + 1*3600000);
+  const lseM = lse.getHours()*60+lse.getMinutes();
+  const lseOpen = lseM>=480&&lseM<990&&now.getDay()>0&&now.getDay()<6;
+  document.getElementById('market-status').innerHTML =
+    `${usOpen?'🟢':'🔴'} US ${usOpen?'Open':'Closed'} &nbsp;|&nbsp; ${lseOpen?'🟢':'🔴'} LSE ${lseOpen?'Open':'Closed'}`;
+}
+
+async function refreshAll() {
+  showToast('🔄 Refreshing…', 2000);
+  await loadDailyReport();
+  try {
+    const res = await fetch('/screener_results.json?'+Date.now());
+    if (res.ok) { const d = await res.json(); if(d.length){allScResults=d;renderScanResults(d);renderStats(d,[]);} }
+  } catch {}
+}
+
+async function init() {
+  renderMacro();
+  updateMarketStatus();
+  setInterval(updateMarketStatus, 60000);
+  await loadDailyReport(true);
+  try {
+    const res = await fetch('/screener_results.json?'+Date.now());
+    if (res.ok) { const d = await res.json(); if(d.length){allScResults=d;renderScanResults(d);renderStats(d,[]);} }
+  } catch {}
+}
+
+init();
+
+
+/* ════ SECTOR COLORS ════ */
+const SECTOR_COLORS = {
+  'AI_CHIPS':          {border:'#f59e0b', bg:'#fef3c7', text:'#b45309'},
+  'AI_INFRASTRUCTURE': {border:'#3b82f6', bg:'#dbeafe', text:'#185fa5'},
+  'AI_SOFTWARE':       {border:'#6366f1', bg:'#e0e7ff', text:'#4f46e5'},
+  'QUANTUM':           {border:'#a855f7', bg:'#f3e8ff', text:'#7c3aed'},
+  'NETWORKING':        {border:'#14b8a6', bg:'#ccfbf1', text:'#0d9488'},
+  'MEGA_CAPS':         {border:'#ec4899', bg:'#fce7f3', text:'#db2777'},
+  'PRECIOUS_METALS':   {border:'#ea580c', bg:'#fed7aa', text:'#c2410c'},
+  'BITCOIN':           {border:'#eab308', bg:'#fef08a', text:'#ca8a04'},
+  'RARE_EARTH':        {border:'#10b981', bg:'#d1fae5', text:'#059669'}
+};
+
+/* ════ WATCHLIST ════ */
+function loadWatchlist() {
+  fetch('/api/watchlist')
+    .then(r => r.json())
+    .then(data => {
+      const container = document.getElementById('watchlist-cards-container');
+      if (!container) return;
+      container.innerHTML = '';
+      if (!data.watchlist || data.watchlist.length === 0) {
+        container.innerHTML = '<p style="color:var(--muted)">No tickers yet. Add one above!</p>';
+        return;
+      }
+      const byS = {};
+      data.watchlist.forEach(item => {
+        const s = item.sector || 'UNCATEGORIZED';
+        if (!byS[s]) byS[s] = [];
+        byS[s].push(item);
+      });
+      Object.entries(byS).forEach(([sector, tickers]) => {
+        const c = SECTOR_COLORS[sector] || {border:'#6b7280', bg:'#f3f4f6', text:'#374151'};
+        const div = document.createElement('div');
+        div.style.cssText = 'border:2px solid '+c.border+';border-left:6px solid '+c.border+';border-radius:10px;padding:16px;margin-bottom:16px;background:'+c.bg+'33;';
+        let html = '<h3 style="margin:0 0 12px 0;color:'+c.text+';font-size:0.9rem;font-weight:700;">'+sector+'</h3>';
+        html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">';
+        tickers.forEach(t => {
+          html += '<div style="background:white;border:1px solid '+c.border+';border-radius:6px;padding:10px;">';
+          html += '<div style="font-weight:700;font-family:monospace;margin-bottom:4px;">'+t.ticker+'</div>';
+          html += '<div style="font-size:0.7rem;color:var(--muted);margin-bottom:8px;">'+(t.notes||'—')+'</div>';
+          html += '<button onclick="removeFromWatchlist(&quot;'+t.ticker+'&quot;)" style="font-size:0.65rem;padding:3px 8px;background:#fee2e2;color:#991b1b;border:none;border-radius:4px;cursor:pointer;">❌ Remove</button>';
+          html += '</div>';
+        });
+        html += '</div>';
+        div.innerHTML = html;
+        container.appendChild(div);
+      });
+    })
+    .catch(e => console.error('Watchlist error:', e));
+}
+
+function addToWatchlist() {
+  const ticker = document.getElementById('new-ticker').value.toUpperCase().trim();
+  const sector = document.getElementById('new-sector').value;
+  const notes = document.getElementById('new-notes').value;
+  if (!ticker || !sector) { alert('Enter ticker and sector'); return; }
+  fetch('/api/watchlist/add', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ticker, sector, notes})
+  })
+  .then(r => r.json())
+  .then(() => {
+    document.getElementById('new-ticker').value = '';
+    document.getElementById('new-sector').value = '';
+    document.getElementById('new-notes').value = '';
+    loadWatchlist();
+  });
+}
+
+function removeFromWatchlist(ticker) {
+  if (!confirm('Remove '+ticker+'?')) return;
+  fetch('/api/watchlist/remove/'+ticker, {method:'DELETE'})
+    .then(() => loadWatchlist());
+}
+
+/* ════ SECTOR ANALYSIS ════ */
+function analyzeSector(forceRefresh) {
+  const ticker = document.getElementById('sector-ticker-search').value.toUpperCase().trim();
+  if (!ticker) { alert('Enter a ticker'); return; }
+  const refreshParam = forceRefresh ? '?refresh=true' : '';
+  fetch('/api/sector-analysis/'+ticker + refreshParam)
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'error') { alert('❌ '+data.message); return; }
+      renderSectorAnalysis(data);
+    })
+    .catch(e => alert('Error: '+e));
+}
+
+function refreshSectorAnalysis() {
+  const ticker = document.getElementById('sector-ticker-search').value.toUpperCase().trim();
+  if (!ticker) { alert('Enter a ticker first'); return; }
+  analyzeSector(true);
+}
+
+function renderSectorAnalysis(data) {
+  const div = document.getElementById('sector-results');
+  div.style.display = 'block';
+  const b = data.breadth;
+  const total = b.total || 1;
+  const gp = (b.green/total*100).toFixed(0);
+  const rp = (b.red/total*100).toFixed(0);
+  const sc = data.supply_chain;
+
+  let html = '<h3 style="margin-bottom:4px;font-size:1rem;">'+data.ticker+' <span style="color:var(--blue);font-size:0.85rem;">— '+data.sector_name+'</span></h3>';
+  html += '<hr style="margin:12px 0;border-color:var(--border);">';
+
+  // Rotations
+  if (data.rotations && data.rotations.length > 0) {
+    html += '<div style="margin-bottom:20px;padding:14px;background:#fef3c7;border-radius:8px;border-left:4px solid #f59e0b;">';
+    html += '<h4 style="margin:0 0 10px 0;color:#b45309;font-size:0.8rem;text-transform:uppercase;">⚡ Rotation Alerts</h4>';
+    data.rotations.forEach(r => {
+      html += '<div style="font-size:0.75rem;color:#92400e;margin-bottom:6px;"><strong>'+r.from_ticker+'</strong> ('+(r.from_change>0?'+':'')+r.from_change.toFixed(2)+'%) ↔ <strong>'+r.to_ticker+'</strong> ('+(r.to_change>0?'+':'')+r.to_change.toFixed(2)+'%) — Divergence: <strong>'+r.divergence.toFixed(2)+'%</strong></div>';
+    });
+    html += '</div>';
+  }
+
+  // Breadth
+  html += '<div style="margin-bottom:20px;padding:16px;background:var(--surface2);border-radius:10px;border-left:3px solid #f59e0b;">';
+  html += '<h4 style="font-size:0.8rem;font-weight:700;text-transform:uppercase;margin-bottom:12px;">Sector Breadth</h4>';
+  html += '<div style="display:flex;height:20px;gap:2px;border-radius:4px;overflow:hidden;background:#e5e7eb;margin-bottom:10px;">';
+  html += '<div style="background:#22c55e;flex:'+gp+'%;"></div><div style="background:#ef4444;flex:'+rp+'%;"></div>';
+  html += '</div>';
+  html += '<div style="font-size:0.75rem;">🟢 '+b.green+'/'+b.total+'  🔴 '+b.red+'/'+b.total+'  <strong style="float:right;">'+b.signal+' ('+b.breadth_pct+'%)</strong></div>';
+  html += '</div>';
+
+  // Supply Chain
+  html += '<div style="margin-bottom:20px;padding:16px;background:var(--surface2);border-radius:10px;border-left:3px solid var(--blue);">';
+  html += '<h4 style="font-size:0.8rem;font-weight:700;text-transform:uppercase;margin-bottom:12px;">⛓️ Supply Chain</h4>';
+  html += '<div style="font-size:0.75rem;line-height:2;">';
+  html += '<div><strong style="color:var(--blue)">Tier:</strong> '+sc.tier+'</div>';
+  html += '<div><strong style="color:var(--blue)">Role:</strong> <span style="color:'+(sc.role==='LEADER'?'#22c55e':'#f59e0b');html+='">'+sc.role+'</span></div>';
+  if (sc.leaders && sc.leaders.length) html += '<div><strong style="color:#22c55e">📈 Leaders (move first):</strong> '+sc.leaders.join(', ')+'</div>';
+  if (sc.followers && sc.followers.length) html += '<div><strong style="color:#f59e0b">⬇️ Followers (lag 1-2d):</strong> '+sc.followers.join(', ')+'</div>';
+  html += '</div>';
+  html += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);font-style:italic;color:var(--blue);font-size:0.75rem;">'+sc.strategy+'</div>';
+  html += '</div>';
+
+  // Stocks by tier
+  html += '<h4 style="font-size:0.8rem;font-weight:700;text-transform:uppercase;margin-bottom:12px;">📊 Stocks in Sector</h4>';
+  const byT = {};
+  data.stocks_in_sector.forEach(s => { const t=s.tier||'UNKNOWN'; if(!byT[t])byT[t]=[]; byT[t].push(s); });
+  Object.entries(byT).sort().forEach(([tier, stocks]) => {
+    const label = tier==='TIER1'?'🏆 Leaders (Move First)':tier==='TIER2'?'📈 Followers (1-2 day lag)':'📊 Infrastructure';
+    html += '<div style="margin-bottom:12px;padding:12px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--blue);">';
+    html += '<strong style="font-size:0.75rem;color:var(--blue);display:block;margin-bottom:8px;">'+label+'</strong>';
+    html += '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+    stocks.forEach(s => {
+      const col = s.change_pct>0?'#22c55e':s.change_pct<0?'#ef4444':'#9ca3af';
+      html += '<span style="background:white;padding:4px 8px;border-radius:4px;border:1px solid #e5e7eb;font-weight:700;color:'+col+';">'+s.ticker+' '+(s.change_pct>0?'+':'')+s.change_pct.toFixed(2)+'%</span>';
+    });
+    html += '</div></div>';
+  });
+  div.innerHTML = html;
+}
+
+/* ════ BRIEFING ════ */
+function loadBriefing(forceRefresh) {
+  const refreshParam = forceRefresh ? '?refresh=true' : '';
+  fetch('/api/all-sector-breadth' + refreshParam)
+    .then(r => r.json())
+    .then(data => {
+      const container = document.getElementById('briefing-container');
+      container.innerHTML = '';
+      // Use sector_name from server response (NOT hardcoded mapping)
+      Object.entries(data.sectors).forEach(([key, breadth]) => {
+        const sectorName = breadth.sector_name || key;  // Use server value
+        const c = SECTOR_COLORS[key] || {border:'#6b7280', bg:'#f3f4f6', text:'#374151'};
+        const total = breadth.total || 1;
+        const gp = (breadth.green/total*100).toFixed(0);
+        const rp = (breadth.red/total*100).toFixed(0);
+        const cardId = 'brief-'+key;
+        let html = '<div id="'+cardId+'" style="background:white;border:2px solid '+c.border+';border-left:6px solid '+c.border+';border-radius:10px;overflow:hidden;">';
+        html += '<div style="padding:16px;background:'+c.bg+'33;cursor:pointer;" onclick="toggleBrief(&quot;'+cardId+'&quot;)">';
+        html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+        html += '<h3 style="margin:0;color:'+c.text+';font-size:0.95rem;font-weight:700;">'+sectorName+'</h3>';
+        html += '<span id="tog-'+cardId+'" style="font-size:1.2rem;color:'+c.text+';">▶</span></div>';
+        html += '<div style="display:flex;height:18px;gap:2px;border-radius:4px;overflow:hidden;background:#e5e7eb;margin-bottom:10px;">';
+        html += '<div style="background:#22c55e;flex:'+gp+'%;min-width:2px;"></div><div style="background:#ef4444;flex:'+rp+'%;min-width:2px;"></div>';
+        html += '</div>';
+        html += '<div style="font-size:0.75rem;">🟢 '+breadth.green+'/'+breadth.total+' &nbsp; 🔴 '+breadth.red+'/'+breadth.total+' <strong style="float:right;color:'+c.text+';">'+breadth.signal+' ('+breadth.breadth_pct+'%)</strong></div>';
+        html += '</div>';
+        html += '<div id="det-'+cardId+'" style="display:none;padding:16px;border-top:1px solid '+c.border+';background:#fafafa;">';
+        html += '<div id="dat-'+key+'">Loading...</div>';
+        html += '</div></div>';
+        container.innerHTML += html;
+        loadBriefDetails(key, 'dat-'+key);
+      });
+    })
+    .catch(e => document.getElementById('briefing-container').innerHTML = '<p style="color:#ef4444">Error: '+e+'</p>');
+}
+
+function toggleBrief(cardId) {
+  const det = document.getElementById('det-'+cardId);
+  const tog = document.getElementById('tog-'+cardId);
+  if (det.style.display === 'none') { det.style.display='block'; tog.textContent='▼'; }
+  else { det.style.display='none'; tog.textContent='▶'; }
+}
+
+function loadBriefDetails(sector, containerId) {
+  const map = {'AI_CHIPS':'NVDA','AI_INFRASTRUCTURE':'AMAT','AI_SOFTWARE':'PLTR','QUANTUM':'IONQ','NETWORKING':'MRVL','MEGA_CAPS':'META','PRECIOUS_METALS':'GLD','BITCOIN':'IBIT','RARE_EARTH':'UUUU'};
+  const ticker = map[sector] || 'NVDA';
+  fetch('/api/sector-analysis/'+ticker)
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'error') { document.getElementById(containerId).innerHTML='Not available'; return; }
+      const sc = data.supply_chain;
+      let html = '';
+      // Rotation alerts
+      if (data.rotations && data.rotations.length > 0) {
+        html += '<div style="margin-bottom:12px;padding:10px;background:#fef3c7;border-radius:6px;border-left:3px solid #f59e0b;">';
+        html += '<strong style="font-size:0.75rem;color:#b45309;">⚡ Rotation Alerts</strong><br>';
+        data.rotations.forEach(r => {
+          html += '<div style="font-size:0.7rem;color:#92400e;margin-top:4px;"><b>'+r.from_ticker+'</b> ('+(r.from_change>0?'+':'')+r.from_change.toFixed(2)+'%) ↔ <b>'+r.to_ticker+'</b> ('+(r.to_change>0?'+':'')+r.to_change.toFixed(2)+'%) | Divergence: '+r.divergence.toFixed(2)+'%</div>';
+        });
+        html += '</div>';
+      }
+      // Supply chain
+      html += '<div style="font-size:0.75rem;line-height:1.8;margin-bottom:12px;">';
+      html += '<strong style="color:var(--blue)">Tier:</strong> '+sc.tier+'<br>';
+      html += '<strong style="color:var(--blue)">Role:</strong> '+sc.role+'<br>';
+      if (sc.leaders && sc.leaders.length) html += '<strong style="color:#22c55e">📈 Leaders:</strong> '+sc.leaders.join(', ')+'<br>';
+      if (sc.followers && sc.followers.length) html += '<strong style="color:#f59e0b">⬇️ Followers:</strong> '+sc.followers.join(', ')+'<br>';
+      html += '<br><em style="color:var(--blue)">'+sc.strategy+'</em>';
+      html += '</div>';
+      // Stocks by tier
+      const byT = {};
+      data.stocks_in_sector.forEach(s => { const t=s.tier||'UNKNOWN'; if(!byT[t])byT[t]=[]; byT[t].push(s); });
+      Object.entries(byT).sort().forEach(([tier, stocks]) => {
+        const label = tier==='TIER1'?'🏆 Leaders':tier==='TIER2'?'📈 Followers':'📊 Other';
+        html += '<div style="margin-bottom:10px;"><strong style="font-size:0.7rem;color:var(--blue);">'+label+'</strong><br><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px;">';
+        stocks.forEach(s => {
+          const col = s.change_pct>0?'#22c55e':s.change_pct<0?'#ef4444':'#9ca3af';
+          html += '<span style="background:white;padding:3px 7px;border-radius:4px;border:1px solid #e5e7eb;font-size:0.7rem;font-weight:700;color:'+col+';">'+s.ticker+' '+(s.change_pct>0?'+':'')+s.change_pct.toFixed(2)+'%</span>';
+        });
+        html += '</div></div>';
+      });
+      document.getElementById(containerId).innerHTML = html;
+    })
+    .catch(e => { document.getElementById(containerId).innerHTML='Error loading details'; });
+}
+
+/* ════ ROTATIONS ════ */
+function loadRotations() {
+  const container = document.getElementById('rotation-container');
+  container.innerHTML = '<p style="color:var(--muted)">Loading rotations across all sectors...</p>';
+  const map = {'AI_CHIPS':'NVDA','AI_INFRASTRUCTURE':'AMAT','AI_SOFTWARE':'PLTR','QUANTUM':'IONQ','NETWORKING':'MRVL','MEGA_CAPS':'META','PRECIOUS_METALS':'GLD','BITCOIN':'IBIT','RARE_EARTH':'UUUU'};
+  container.innerHTML = '';
+  let found = 0;
+  const sectors = Object.keys(map);
+  sectors.forEach(sector => {
+    fetch('/api/sector-analysis/'+map[sector])
+      .then(r => r.json())
+      .then(data => {
+        if (!data.rotations || data.rotations.length === 0) return;
+        found++;
+        const c = SECTOR_COLORS[sector] || {border:'#6b7280', bg:'#f3f4f6', text:'#374151'};
+        let html = '<div style="background:white;border:2px solid '+c.border+';border-left:6px solid '+c.border+';border-radius:10px;padding:16px;margin-bottom:16px;">';
+        html += '<h3 style="margin:0 0 12px 0;color:'+c.text+';font-size:0.9rem;font-weight:700;">'+data.sector_name+'</h3>';
+        data.rotations.forEach(r => {
+          const sev = r.divergence > 10 ? '#ef4444' : '#f59e0b';
+          html += '<div style="background:#fef9e7;border-left:3px solid '+sev+';padding:10px;margin-bottom:8px;border-radius:4px;font-size:0.75rem;color:#92400e;">';
+          html += '<strong>⚡ Capital Rotation</strong><br>';
+          html += '<b>'+r.from_ticker+'</b> ('+(r.from_change>0?'+':'')+r.from_change.toFixed(2)+'%) → <b>'+r.to_ticker+'</b> ('+(r.to_change>0?'+':'')+r.to_change.toFixed(2)+'%)';
+          html += ' | Divergence: <strong>'+r.divergence.toFixed(2)+'%</strong>';
+          html += '</div>';
+        });
+        html += '</div>';
+        container.innerHTML += html;
+      });
+  });
+  setTimeout(() => {
+    if (container.innerHTML === '') {
+      container.innerHTML = '<p style="color:var(--muted);padding:40px;text-align:center;">No significant rotations detected today (&gt;5% divergence)</p>';
+    }
+  }, 3000);
+}
+
+/* ════ INIT ════ */
+document.addEventListener('DOMContentLoaded', () => {
+  loadWatchlist();
+});
+
+
+
+
+/* ════ SILVER BULLET ════ */
+let sbInterval = null;
+let sbRunning = false;
+
+function sbStart() {
+  fetch('/api/silver-bullet/init', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({watchlist: ['NVDA','PLTR','IONQ','QBTS','AMD','META','MRVL','RGTI','NBIS','UUUU','MP']})
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { document.getElementById('sb-status').textContent = '❌ ' + data.error; return; }
+    document.getElementById('sb-status').textContent = '🟢 Tracker running — updating every 15 seconds...';
+    document.getElementById('sb-status').style.borderLeftColor = '#22c55e';
+    document.getElementById('sb-status').style.color = '#166534';
+    sbRunning = true;
+    sbRenderState(data.state, []);
+    clearInterval(sbInterval);
+    // AUTO-REFRESH ENABLED!
+    sbInterval = setInterval(sbRefresh, 15000);
+  })
+  .catch(e => document.getElementById('sb-status').textContent = '❌ Error: ' + e);
+}
+
+function sbPause() {
+  clearInterval(sbInterval);
+  sbRunning = false;
+  document.getElementById('sb-status').textContent = '⏸ Paused';
+  document.getElementById('sb-status').style.borderLeftColor = '#f59e0b';
+  document.getElementById('sb-status').style.color = '#92400e';
+}
+
+function sbRefresh() {
+  // Auto-init if not running
+  if (!sbRunning) {
+    console.log('Tracker not running, initializing...');
+    sbStart();
+    return;
+  }
+  
+  fetch('/api/silver-bullet/update')
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { document.getElementById('sb-status').textContent = '❌ ' + data.error; return; }
+      sbRenderState(data.state, data.triggered || []);
+      // Show alerts
+      const alertDiv = document.getElementById('sb-alerts');
+      if (data.alerts && data.alerts.length > 0) {
+        alertDiv.style.display = 'block';
+        alertDiv.innerHTML = '🎯 ENTRY ALERT: ' + data.alerts.join(' | ');
+      } else {
+        alertDiv.style.display = 'none';
+      }
+    })
+    .catch(e => console.error('SB update error:', e));
+}
+
+function sbRenderState(state, triggered) {
+  const grid = document.getElementById('sb-grid');
+  grid.innerHTML = '';
+  
+  Object.entries(state).forEach(([ticker, data]) => {
+    const isTriggered = triggered.includes(ticker);
+    const checks = data.checks || {};
+    const allDone = Object.values(checks).filter(c => c.status === 'fulfilled').length;
+    const total = Object.keys(checks).length;
+    
+    let card = '<div style="background:white;border:2px solid ' + (isTriggered ? '#22c55e' : 'var(--border)') + ';border-radius:10px;overflow:hidden;' + (isTriggered ? 'box-shadow:0 0 12px rgba(34,197,94,0.3);' : '') + '">';
+    
+    // Card header
+    card += '<div style="padding:12px 16px;background:' + (isTriggered ? '#f0fdf4' : 'var(--surface2)') + ';border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">';
+    card += '<strong style="font-family:monospace;font-size:0.95rem;color:' + (isTriggered ? '#166534' : 'var(--text)') + ';">' + ticker + '</strong>';
+    card += '<span style="font-size:0.7rem;color:var(--muted);">' + allDone + '/' + total + ' checks</span>';
+    card += '</div>';
+    
+    // Checks
+    card += '<div style="padding:12px 16px;">';
+    Object.entries(checks).forEach(([key, check]) => {
+      const icon = check.status === 'fulfilled' ? '✅' : check.status === 'failed' ? '❌' : '⏳';
+      const color = check.status === 'fulfilled' ? '#166534' : check.status === 'failed' ? '#991b1b' : '#92400e';
+      card += '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #f3f4f6;font-size:0.72rem;">';
+      card += '<span>' + icon + ' ' + check.label + '</span>';
+      card += '<span style="color:' + color + ';font-weight:700;">' + (check.value || '') + '</span>';
+      card += '</div>';
+    });
+    card += '</div>';
+    
+    // Actions if triggered
+    if (isTriggered) {
+      card += '<div style="padding:12px 16px;background:#f0fdf4;border-top:1px solid #bbf7d0;">';
+      card += '<div style="font-size:0.7rem;color:#166534;font-weight:700;margin-bottom:8px;">🎯 SETUP READY — PLACE ORDER ON T212</div>';
+      card += '<button onclick="sbOrderPlaced(&quot;' + ticker + '&quot;)" style="width:100%;padding:8px;background:#22c55e;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:700;font-size:0.75rem;">✓ Order Placed</button>';
+      card += '</div>';
+    }
+    
+    card += '</div>';
+    grid.innerHTML += card;
+  });
+}
+
+function sbOrderPlaced(ticker) {
+  const price = prompt('Enter order price for ' + ticker + ':');
+  if (!price) return;
+  fetch('/api/silver-bullet/order-placed', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ticker, order_price: parseFloat(price)})
+  })
+  .then(r => r.json())
+  .then(() => { sbRefresh(); });
+}
+
+/* ── MACRO IMPACT ── */
+async function loadMacroImpact() {
+  const container = document.getElementById('macro-events-container');
+  try {
+    const resp = await fetch('/api/macro-impact?days=7');
+    const data = await resp.json();
+    
+    if (!data.success) {
+      container.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);">❌ ' + (data.error || 'Error loading events') + '</div>';
+      return;
+    }
+    
+    if (!data.events || data.events.length === 0) {
+      container.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);">✅ No High/Medium impact events in next 7 days</div>';
+      return;
+    }
+    
+    container.innerHTML = '';
+    data.events.forEach((ev, idx) => {
+      const chatId = `macro-chat-${idx}`;
+      const card = `
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:20px;">
+          <!-- Header -->
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:16px;">
+            <div>
+              <div style="font-size:1.1rem;font-weight:900;color:var(--text);margin-bottom:4px;">${ev.event}</div>
+              <div style="font-size:.8rem;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;">
+                <span>📍 ${ev.country}</span>
+                <span>⏱ ${ev.time_display}</span>
+                <span style="color:#92400e;font-weight:700;background:#fef3c7;padding:2px 8px;border-radius:4px;">${ev.impact}</span>
+              </div>
+            </div>
+            <div style="text-align:right;font-size:.8rem;">
+              <div style="font-weight:700;color:var(--blue);font-size:1rem;">${ev.time_until}</div>
+              <div style="color:var(--muted);font-size:.75rem;">until event</div>
+            </div>
+          </div>
+          
+          <!-- Consensus -->
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;">
+            <div style="font-size:.7rem;color:var(--muted);font-weight:700;margin-bottom:4px;">CONSENSUS vs PRIOR</div>
+            <div style="font-size:.9rem;color:var(--text);"><strong>${ev.consensus}</strong> vs ${ev.prior}</div>
+          </div>
+          
+          <!-- Affected Tickers - DETAILED CARDS -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:.7rem;color:var(--muted);font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:.1em;">AFFECTED TICKERS</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px;">
+              ${ev.affected_tickers.map(t => `
+                <div style="background:#dbeafe;border:1px solid #93c5fd;border-radius:8px;padding:10px;font-size:.75rem;">
+                  <div style="font-weight:900;color:#185fa5;margin-bottom:6px;font-size:.95rem;">${t.ticker}</div>
+                  <div style="color:#185fa5;margin-bottom:4px;line-height:1.5;">${t.mechanism}</div>
+                  <div style="border-top:1px solid #93c5fd;padding-top:6px;margin-top:6px;">
+                    <div style="color:#166534;font-weight:700;margin-bottom:2px;">📈 If Beat: ${t.if_beat}</div>
+                    <div style="color:#991b1b;font-weight:700;">📉 If Miss: ${t.if_miss}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          
+          <!-- DXY Correlation -->
+          <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:12px;margin-bottom:16px;">
+            <div style="font-size:.7rem;color:#92400e;font-weight:700;margin-bottom:4px;">DXY CORRELATION</div>
+            <div style="font-size:.8rem;color:#78350f;line-height:1.6;">${ev.dxy_effect}</div>
+          </div>
+          
+          <!-- Action -->
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
+            <div style="font-size:.7rem;color:var(--muted);font-weight:700;margin-bottom:4px;">ACTION</div>
+            <div style="font-size:.85rem;color:var(--text);font-weight:700;line-height:1.6;">${ev.action}</div>
+          </div>
+          
+          <!-- Mini Chat -->
+          <div style="border-top:1px solid var(--border);padding-top:10px;">
+            <button onclick="document.getElementById('${chatId}').style.display = document.getElementById('${chatId}').style.display === 'none' ? 'block' : 'none';" style="background:none;border:none;cursor:pointer;font-size:.75rem;color:var(--muted);padding:0;font-family:inherit;font-weight:600;">
+              💬 Ask Claude about this event
+            </button>
+            <div id="${chatId}" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+              <div id="${chatId}-messages" style="max-height:120px;overflow-y:auto;margin-bottom:6px;font-size:.7rem;"></div>
+              <div style="display:flex;gap:4px;">
+                <input type="text" id="${chatId}-input" placeholder="Ask about ${ev.event}..." style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:4px;font-size:.72rem;font-family:monospace;">
+                <button onclick="sendMacroChat('${chatId}', '${ev.event}')" style="padding:6px 10px;background:var(--blue);color:white;border:none;border-radius:4px;cursor:pointer;font-size:.72rem;font-weight:700;">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      container.innerHTML += card;
+    });
+  } catch (err) {
+    container.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted);">❌ ' + err.message + '</div>';
+  }
+}
+
+async function sendMacroChat(chatId, eventName) {
+  const inputEl = document.getElementById(chatId + '-input');
+  const messagesEl = document.getElementById(chatId + '-messages');
+  const userMsg = inputEl.value.trim();
+  if (!userMsg) return;
+  
+  const userDiv = document.createElement('div');
+  userDiv.style.cssText = 'text-align:right;color:var(--blue);padding:4px 6px;background:#dbeafe;border-radius:4px;margin-bottom:4px;';
+  userDiv.textContent = userMsg;
+  messagesEl.appendChild(userDiv);
+  inputEl.value = '';
+  
+  try {
+    const response = await fetch('/mini-chat', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ticker: eventName.replace(/\s+/g, '-'), context: `You are a macro analyst. Answer briefly about ${eventName}.`, messages: [{role: 'user', content: [{type: 'text', text: userMsg}]}]})
+    });
+    const data = await response.json();
+    const assistantDiv = document.createElement('div');
+    assistantDiv.style.cssText = 'color:var(--muted);padding:4px 6px;background:var(--surface2);border-radius:4px;';
+    assistantDiv.textContent = data.reply || 'Error';
+    messagesEl.appendChild(assistantDiv);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  } catch (err) {
+    const errorDiv = document.createElement('div');
+    errorDiv.style.cssText = 'color:#991b1b;padding:4px 6px;background:#fee2e2;border-radius:4px;';
+    errorDiv.textContent = '❌ ' + err.message;
+    messagesEl.appendChild(errorDiv);
+  }
+}
+
+</script>
+</body>
+</html>

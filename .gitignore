@@ -1,0 +1,19 @@
+# secrets
+.env
+*.env
+tv_cookies.json
+*cookies*.json
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# generated / personal data
+cache/
+results/
+screenshots/
+screener_results.json
+core/watchlist_db.json
+*.zip

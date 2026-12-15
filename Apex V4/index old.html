@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex — Trade Analysis</title>
+  <style>
+    :root {
+      --bg:        #08080f;
+      --surface:   #10101c;
+      --surface2:  #181828;
+      --border:    #24243a;
+      --text:      #e4e4f0;
+      --muted:     #6a6a8a;
+
+      --grade-aplus:  #ffd700;
+      --grade-a:      #00e676;
+      --grade-bplus:  #448aff;
+      --grade-b:      #ffd740;
+      --grade-c:      #ff5252;
+
+      --bullish: #00e676;
+      --bearish: #ff5252;
+      --neutral: #9e9e9e;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── subtle grid background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #app { position: relative; z-index: 1; }
+
+    /* ── header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 32px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8,8,15,.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .logo {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: .5px;
+      background: linear-gradient(135deg, #fff 0%, #888 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .logo span { opacity: .5; font-weight: 400; }
+
+    #last-updated {
+      font-size: .75rem;
+      color: var(--muted);
+    }
+
+    /* ── stats bar ── */
+    #stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 20px;
+      padding: 10px 32px;
+      border-bottom: 1px solid var(--border);
+      font-size: .78rem;
+      color: var(--muted);
+      background: rgba(8,8,15,.6);
+    }
+
+    .stat { display: flex; gap: 5px; align-items: center; }
+    .stat strong { color: var(--text); font-weight: 600; }
+
+    /* ── grid ── */
+    #cards-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+      gap: 20px;
+      padding: 28px 32px 48px;
+    }
+
+    /* ── card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    /* coloured top strip keyed to --card-accent */
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--card-accent, #333);
+    }
+
+    /* faint glow behind card on hover */
+    .card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      opacity: 0;
+      transition: opacity .25s;
+      background: radial-gradient(ellipse at top, var(--card-glow, transparent) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(0,0,0,.6); }
+    .card:hover::after { opacity: 1; }
+
+    /* per-grade accent/glow */
+    .g-aplus  { --card-accent: var(--grade-aplus);  --card-glow: rgba(255,215,0,.06); }
+    .g-a      { --card-accent: var(--grade-a);      --card-glow: rgba(0,230,118,.06); }
+    .g-bplus  { --card-accent: var(--grade-bplus);  --card-glow: rgba(68,138,255,.06); }
+    .g-b      { --card-accent: var(--grade-b);      --card-glow: rgba(255,215,64,.06); }
+    .g-c      { --card-accent: var(--grade-c);      --card-glow: rgba(255,82,82,.06); }
+
+    /* ── card header row ── */
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .ticker {
+      font-size: 1.6rem;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .badges { display: flex; gap: 7px; align-items: center; }
+
+    .badge {
+      padding: 4px 11px;
+      border-radius: 6px;
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    /* grade badge colours */
+    .g-aplus  .badge-grade { background: var(--grade-aplus); color: #000; }
+    .g-a      .badge-grade { background: var(--grade-a);     color: #000; }
+    .g-bplus  .badge-grade { background: var(--grade-bplus); color: #fff; }
+    .g-b      .badge-grade { background: var(--grade-b);     color: #000; }
+    .g-c      .badge-grade { background: var(--grade-c);     color: #fff; }
+
+    /* bias badge */
+    .bias-bull { background: rgba(0,230,118,.15); color: var(--bullish); border: 1px solid rgba(0,230,118,.3); }
+    .bias-bear { background: rgba(255,82,82,.15);  color: var(--bearish); border: 1px solid rgba(255,82,82,.3); }
+    .bias-neut { background: rgba(158,158,158,.15); color: var(--neutral); border: 1px solid rgba(158,158,158,.3); }
+
+    /* ── summary ── */
+    .summary {
+  font-size: .82rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.summary.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+    /* ── section label ── */
+    .sec-label {
+      font-size: .62rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-bottom: 7px;
+    }
+
+    /* ── trade levels ── */
+    .levels {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .lvl {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 5px;
+      text-align: center;
+    }
+
+    .lvl-label {
+      font-size: .58rem;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .lvl-val {
+      font-size: .8rem;
+      font-weight: 700;
+    }
+
+    .lvl-entry .lvl-val { color: #fff; }
+    .lvl-sl    .lvl-val { color: var(--bearish); }
+    .lvl-tp1   .lvl-val { color: var(--bullish); }
+    .lvl-tp2   .lvl-val { color: var(--bullish); }
+    .lvl-rr    .lvl-val { color: var(--grade-b); }
+
+    /* ── meta grid ── */
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .meta-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+
+    .meta-label {
+      font-size: .58rem;
+      font-weight: 700;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .meta-val {
+      font-size: .82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .meta-val.high   { color: var(--bearish); }
+    .meta-val.low    { color: var(--bullish); }
+
+    /* ── wait-for box ── */
+    .wait-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--card-accent, #444);
+      border-radius: 9px;
+      padding: 11px 13px;
+    }
+
+    .wait-label {
+      font-size: .6rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .wait-text {
+      font-size: .79rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ── loading / error ── */
+    .msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 80px 20px;
+    }
+
+    .msg-icon { font-size: 2.5rem; margin-bottom: 14px; }
+
+    .msg-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .msg-body {
+      color: var(--muted);
+      font-size: .85rem;
+      line-height: 1.7;
+    }
+
+    .msg-body code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-family: 'Consolas', monospace;
+      color: var(--grade-bplus);
+      font-size: .82rem;
+    }
+
+    /* ── responsive ── */
+    @media (max-width: 540px) {
+      #cards-container { padding: 16px; grid-template-columns: 1fr; }
+      header { padding: 16px; }
+      #stats-bar { padding: 10px 16px; }
+      .levels { grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo">⬡ Apex <span>/ Trade Analysis</span></div>
+    <div id="last-updated">Loading…</div>
+  </header>
+
+  <div id="stats-bar"></div>
+
+  <div id="cards-container">
+    <div class="msg">
+      <div class="msg-icon">⟳</div>
+      <div class="msg-title">Loading analyses…</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ── constants ── */
+  const GRADE_ORDER = { 'A+': 1, 'A': 2, 'B+': 3, 'B': 4, 'C': 5 };
+  const GRADE_CLASS  = { 'A+': 'g-aplus', 'A': 'g-a', 'B+': 'g-bplus', 'B': 'g-b', 'C': 'g-c' };
+  const GRADE_COLOR  = { 'A+': '#ffd700', 'A': '#00e676', 'B+': '#448aff', 'B': '#ffd740', 'C': '#ff5252' };
+
+  /* ── helpers ── */
+  const val = v => (v !== undefined && v !== null && v !== '') ? v : '—';
+
+  function fmtEarnings(raw) {
+    if (!raw || raw === 'N/A') return '—';
+    const d = new Date(raw);
+    if (isNaN(d)) return raw;
+    const dd   = String(d.getDate()).padStart(2, '0');
+    const mm   = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    // Only show time if the source string contained a time component
+    const hasTime = /T\d{2}:\d{2}|(\d{1,2}:\d{2}\s*[AP]M)/i.test(raw);
+    if (hasTime) {
+      const hh  = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+    }
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  function biasClass(bias) {
+    if (!bias) return 'bias-neut';
+    const b = bias.toLowerCase();
+    if (b.includes('bull')) return 'bias-bull';
+    if (b.includes('bear')) return 'bias-bear';
+    return 'bias-neut';
+  }
+
+  function squeezeClass(sq) {
+    if (!sq) return '';
+    const s = sq.toLowerCase();
+    if (s === 'high')   return 'high';
+    if (s === 'low')    return 'low';
+    return '';
+  }
+
+  /* ── card template ── */
+  function cardHTML(d) {
+    const grade  = d.overall_grade || '?';
+    const gClass = GRADE_CLASS[grade] || '';
+
+    return `
+      <div class="card ${gClass}">
+
+        <div class="card-header">
+          <span class="ticker">${d.ticker || '?'}</span>
+          <div class="badges">
+            <span class="badge badge-grade">${grade}</span>
+            <span class="badge ${biasClass(d.bias)}">${val(d.bias)}</span>
+          </div>
+        </div>
+
+        <p class="summary">${val(d.summary)}</p>
+
+        <div class="sec-label">Trade Levels</div>
+        <div class="levels">
+          <div class="lvl lvl-entry">
+            <div class="lvl-label">Entry</div>
+            <div class="lvl-val">${val(d.entry)}</div>
+          </div>
+          <div class="lvl lvl-sl">
+            <div class="lvl-label">SL</div>
+            <div class="lvl-val">${val(d.sl)}</div>
+          </div>
+          <div class="lvl lvl-tp1">
+            <div class="lvl-label">TP 1</div>
+            <div class="lvl-val">${val(d.tp1)}</div>
+          </div>
+          <div class="lvl lvl-tp2">
+            <div class="lvl-label">TP 2</div>
+            <div class="lvl-val">${val(d.tp2)}</div>
+          </div>
+          <div class="lvl lvl-rr">
+            <div class="lvl-label">R : R</div>
+            <div class="lvl-val">${val(d.rr)}</div>
+          </div>
+        </div>
+
+        <div class="meta">
+          <div class="meta-item">
+            <div class="meta-label">Short Interest</div>
+            <div class="meta-val">${val(d.short_pct)}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Next Earnings</div>
+            <div class="meta-val">${fmtEarnings(d.next_earnings_date)}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Analyst Rating</div>
+            <div class="meta-val">${val(d.analyst_bull_pct)}</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">Squeeze Potential</div>
+            <div class="meta-val ${squeezeClass(d.short_squeeze_potential)}">${val(d.short_squeeze_potential)}</div>
+          </div>
+        </div>
+
+        <div class="wait-box">
+          <div class="wait-label">⏳ Wait For</div>
+          <div class="wait-text">${val(d.wait_for)}</div>
+        </div>
+
+      </div>
+    `;
+  }
+
+  /* ── stats bar ── */
+  function renderStats(data) {
+    const counts  = {};
+    let bullish = 0, bearish = 0;
+    data.forEach(d => {
+      const g = d.overall_grade || '?';
+      counts[g] = (counts[g] || 0) + 1;
+      const b = (d.bias || '').toLowerCase();
+      if (b.includes('bull')) bullish++;
+      else if (b.includes('bear')) bearish++;
+    });
+
+    const gradePills = Object.entries(counts)
+      .sort((a, b) => (GRADE_ORDER[a[0]] || 99) - (GRADE_ORDER[b[0]] || 99))
+      .map(([g, c]) =>
+        `<div class="stat"><span style="color:${GRADE_COLOR[g]||'#888'};font-weight:700">${g}</span>:&nbsp;<strong>${c}</strong></div>`
+      ).join('');
+
+    document.getElementById('stats-bar').innerHTML = `
+      <div class="stat">📊&nbsp;<strong>${data.length}</strong>&nbsp;analyses</div>
+      <div class="stat">🟢&nbsp;<strong>${bullish}</strong>&nbsp;bullish</div>
+      ${bearish ? `<div class="stat">🔴&nbsp;<strong>${bearish}</strong>&nbsp;bearish</div>` : ''}
+      ${gradePills}
+    `;
+  }
+
+  /* ── main loader ── */
+  async function loadCards() {
+    const container = document.getElementById('cards-container');
+
+    try {
+      /* discover JSON files from directory listing */
+      const dirRes = await fetch('results/');
+      if (!dirRes.ok) throw new Error(`results/ returned HTTP ${dirRes.status}`);
+      const html = await dirRes.text();
+
+      const matches = [...html.matchAll(/href="([^"?#]+\.json)"/gi)];
+      if (!matches.length) throw new Error('No .json files found in results/');
+
+      /* strip any leading path segment so we always prefix results/ once */
+      const files = matches.map(m => {
+        const href = m[1];
+        return href.includes('/') ? href.split('/').pop() : href;
+      });
+
+      /* fetch all JSONs in parallel */
+      const results = await Promise.all(
+        files.map(f =>
+          fetch(`results/${f}`)
+            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+            .catch(() => null)
+        )
+      );
+
+      const data = results.filter(Boolean);
+      if (!data.length) throw new Error('Could not parse any JSON files.');
+
+      /* sort by grade */
+      data.sort((a, b) =>
+        (GRADE_ORDER[a.overall_grade] || 99) - (GRADE_ORDER[b.overall_grade] || 99)
+      );
+
+      renderStats(data);
+      container.innerHTML = data.map(cardHTML).join('');
+
+      const now = new Date().toLocaleString('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+      document.getElementById('last-updated').textContent =
+        `${data.length} stock${data.length !== 1 ? 's' : ''} · ${now}`;
+
+    } catch (err) {
+      container.innerHTML = `
+        <div class="msg">
+          <div class="msg-icon">⚠️</div>
+          <div class="msg-title">Could not load analyses</div>
+          <div class="msg-body">
+            <p>${err.message}</p>
+            <br/>
+            <p>Browsers block local file access — serve this folder with a local server:</p>
+            <br/>
+            <p><code>python -m http.server 8080</code></p>
+            <p style="margin-top:6px">then open&nbsp;&nbsp;<code>http://localhost:8080</code></p>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('summary')) {
+    e.target.classList.toggle('expanded');
+  }
+});
+
+  loadCards();
+</script>
+</body>
+</html>

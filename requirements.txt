@@ -1,0 +1,9 @@
+flask
+yfinance
+requests
+pandas
+numpy
+anthropic
+alpaca-py
+selenium
+python-dotenv
